@@ -1,7 +1,7 @@
 'use client'
 
 import { FileDown, X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Botao } from '@/components/ui/Botao'
 import { dataBR } from '@/lib/formato/datas'
@@ -55,16 +55,26 @@ export function CompararCandidatos({ participacoes, descritivo, funcao = '', aoF
     }
   }
 
-  const linha = (rotulo: string, celula: (p: Participacao, i: number) => ReactNode) => (
-    <tr className="border-t border-borda align-top break-inside-avoid">
-      <th scope="row" className="sticky left-0 z-10 w-44 bg-superficie p-3 text-left font-medium text-texto-suave print:static">{rotulo}</th>
-      {participacoes.map((p, i) => <td key={p.id} className="p-3">{celula(p, i)}</td>)}
-    </tr>
+  // Grade em vez de <table>: o Safari parte linhas de tabela no meio ao imprimir, mas respeita
+  // break-inside: avoid em blocos. Como o cabeçalho não se repete nas páginas do PDF, cada célula
+  // leva o nome do candidato, visível só na impressão.
+  const grade = 'grid grid-cols-[11rem_repeat(var(--colunas),minmax(13rem,1fr))] print:grid-cols-[8rem_repeat(var(--colunas),minmax(0,1fr))]'
+  const rotuloLinha = 'sticky left-0 z-10 bg-superficie p-3 text-left font-medium print:static print:pl-0'
+  const linha = (rotulo: ReactNode, celula: (p: Participacao, i: number) => ReactNode, suave = true) => (
+    <div role="row" className={`${grade} border-t border-borda break-inside-avoid`}>
+      <div role="rowheader" className={`${rotuloLinha} ${suave ? 'text-texto-suave' : ''}`}>{rotulo}</div>
+      {participacoes.map((p, i) => (
+        <div role="cell" key={p.id} className="p-3">
+          <span className="mb-1 hidden text-[10px] font-semibold uppercase tracking-wide text-texto-suave print:block">{nome(p)}</span>
+          {celula(p, i)}
+        </div>
+      ))}
+    </div>
   )
   const secao = (titulo: string) => (
-    <tr className="border-t border-borda">
-      <th colSpan={participacoes.length + 1} scope="colgroup" className="bg-fundo px-3 py-2 text-left font-titulo text-lg font-semibold">{titulo}</th>
-    </tr>
+    <div role="row" className="border-t border-borda break-after-avoid">
+      <div role="columnheader" className="bg-fundo px-3 py-2 text-left font-titulo text-lg font-semibold print:px-0">{titulo}</div>
+    </div>
   )
 
   return createPortal(
@@ -88,59 +98,53 @@ export function CompararCandidatos({ participacoes, descritivo, funcao = '', aoF
             <summary className="cursor-pointer font-medium text-primaria print:list-none">Perfil da vaga (descritivo)</summary>
             <p className="mt-2 whitespace-pre-wrap">{descritivo}</p>
           </details>
-          <table className="w-full min-w-[640px] border-collapse text-sm print:min-w-0">
-            <thead>
-              <tr>
-                <th scope="col" className="sticky left-0 z-10 bg-superficie p-3 text-left print:static"><span className="sr-only">Item</span></th>
-                {participacoes.map((p, i) => (
-                  <th key={p.id} scope="col" className="min-w-52 p-3 text-left align-bottom print:min-w-0">
-                    <span className="block font-titulo text-3xl font-semibold text-primaria">{analises[i]?.nota ?? '—'}</span>
-                    <span className="block font-semibold">{nome(p)}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {linha('Classificação', (p, i) => (
-                <>
-                  {p.classificacao ? rotuloClassificacao(p.classificacao) : '—'}
-                  {p.classificacao === 'a_confirmar' && analises[i] ? <span className="block text-texto-suave">IA sugere {rotuloClassificacao(analises[i].classificacao).toLowerCase()}</span> : null}
-                </>
+          <div role="table" aria-label="Comparação" className="text-sm print:!min-w-0" style={{ '--colunas': participacoes.length, minWidth: `${11 + participacoes.length * 13}rem` } as CSSProperties}>
+            <div role="row" className={`${grade} items-end break-after-avoid`}>
+              <div role="columnheader" className={rotuloLinha}><span className="sr-only">Item</span></div>
+              {participacoes.map((p, i) => (
+                <div role="columnheader" key={p.id} className="p-3 text-left">
+                  <span className="block font-titulo text-3xl font-semibold text-primaria">{analises[i]?.nota ?? '—'}</span>
+                  <span className="block font-semibold">{nome(p)}</span>
+                </div>
               ))}
-              {linha('Requisitos', (_, i) => {
-                const pl = placarRequisitos(analises[i]?.resposta.requisitos ?? [])
-                return <span>{pl.sim} atende · {pl.parcial} em parte · {pl.nao} não</span>
-              })}
-              {linha('Resumo da IA', (_, i) => analises[i]?.resposta.resumo ?? <span className="text-texto-suave">Sem análise</span>)}
+            </div>
+            {linha('Classificação', (p, i) => (
+              <>
+                {p.classificacao ? rotuloClassificacao(p.classificacao) : '—'}
+                {p.classificacao === 'a_confirmar' && analises[i] ? <span className="block text-texto-suave">IA sugere {rotuloClassificacao(analises[i].classificacao).toLowerCase()}</span> : null}
+              </>
+            ))}
+            {linha('Requisitos', (_, i) => {
+              const pl = placarRequisitos(analises[i]?.resposta.requisitos ?? [])
+              return <span>{pl.sim} atende · {pl.parcial} em parte · {pl.nao} não</span>
+            })}
+            {linha('Resumo da IA', (_, i) => analises[i]?.resposta.resumo ?? <span className="text-texto-suave">Sem análise</span>)}
 
-              {requisitos.length > 0 && secao('Requisitos da vaga')}
-              {requisitos.map((r, k) => (
-                <tr key={k} className="border-t border-borda align-top break-inside-avoid">
-                  <th scope="row" className="sticky left-0 z-10 w-44 bg-superficie p-3 text-left font-medium print:static">{r.requisito}</th>
-                  {r.porCandidato.map((item, i) => (
-                    <td key={participacoes[i].id} className="p-3">
-                      {item ? (
-                        <div className="flex flex-col items-start gap-1">
-                          <Selo atende={item.atende} />
-                          {item.evidencia && <span className="text-texto-suave">{item.evidencia}</span>}
-                        </div>
-                      ) : <span className="text-texto-suave">Não avaliado</span>}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+            {requisitos.length > 0 && secao('Requisitos da vaga')}
+            {requisitos.map((r, k) => (
+              <Fragment key={k}>
+                {linha(r.requisito, (_, i) => {
+                  const item = r.porCandidato[i]
+                  return item ? (
+                    <div className="flex flex-col items-start gap-1">
+                      <Selo atende={item.atende} />
+                      {item.evidencia && <span className="text-texto-suave">{item.evidencia}</span>}
+                    </div>
+                  ) : <span className="text-texto-suave">Não avaliado</span>
+                }, false)}
+              </Fragment>
+            ))}
 
-              {secao('Perfil')}
-              {linha('Pontos fortes', (_, i) => <Lista itens={analises[i]?.resposta.pontosFortes ?? []} />)}
-              {linha('Lacunas', (_, i) => <Lista itens={analises[i]?.resposta.lacunas ?? []} />)}
-              {linha('Cidade', (p) => [p.candidato?.cidade, p.candidato?.uf].filter(Boolean).join('/') || '—')}
-              {linha('Indicado por', (p) => p.indicado_por ?? '—')}
+            {secao('Perfil')}
+            {linha('Pontos fortes', (_, i) => <Lista itens={analises[i]?.resposta.pontosFortes ?? []} />)}
+            {linha('Lacunas', (_, i) => <Lista itens={analises[i]?.resposta.lacunas ?? []} />)}
+            {linha('Cidade', (p) => [p.candidato?.cidade, p.candidato?.uf].filter(Boolean).join('/') || '—')}
+            {linha('Indicado por', (p) => p.indicado_por ?? '—')}
 
-              {secao('Andamento')}
-              {linha('Entrevistas', (p) => <Lista itens={p.entrevistas.map((e) => `${TIPOS_ENTREVISTA[e.tipo]}: ${PARECERES[e.parecer]}`)} />)}
-              {linha('Resultado', (p) => rotuloResultado(p.resultado))}
-            </tbody>
-          </table>
+            {secao('Andamento')}
+            {linha('Entrevistas', (p) => <Lista itens={p.entrevistas.map((e) => `${TIPOS_ENTREVISTA[e.tipo]}: ${PARECERES[e.parecer]}`)} />)}
+            {linha('Resultado', (p) => rotuloResultado(p.resultado))}
+          </div>
         </div>
       </div>
     </div>,
