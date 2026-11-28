@@ -120,3 +120,20 @@ test('compara no máximo 5', async () => {
   expect(screen.getByRole('button', { name: 'Comparar selecionados' })).toBeDisabled()
   expect(screen.getByText('Para comparar, marque de 2 a 5 candidatos.')).toBeInTheDocument()
 })
+
+test('gera o PDF da comparação pela impressão, com o nome do arquivo pela função', async () => {
+  let tituloNaImpressao = ''
+  const imprimir = vi.spyOn(window, 'print').mockImplementation(() => { tituloNaImpressao = document.title })
+  document.title = 'Seleção · Painel de Mobilização'
+  const dois = [part('7', 'Bia', 88, 'aderente'), part('8', 'Davi', 70, 'parcial')]
+  render(<ListaParticipacoes participacoes={dois} vagas={[]} indicadores={[]} descritivo="Mecânico" funcao="Mecânico Montador" />)
+  await userEvent.click(screen.getByRole('tab', { name: /Aderentes e parciais/ }))
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Marcar Bia' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Marcar Davi' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Comparar selecionados' }))
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Comparar candidatos' })).getByRole('button', { name: 'Gerar PDF' }))
+  expect(imprimir).toHaveBeenCalledOnce()
+  expect(tituloNaImpressao).toBe('Comparação de candidatos - Mecânico Montador')
+  expect(document.title).toBe('Seleção · Painel de Mobilização')
+  imprimir.mockRestore()
+})

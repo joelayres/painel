@@ -14,7 +14,7 @@ type Linha = LinhaParticipacao & { p: Participacao }
 
 const ABAS: [Aba, string][] = [['aConfirmar', 'A confirmar'], ['aderentes', 'Aderentes e parciais'], ['naoAderentes', 'Não aderentes']]
 
-export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrada = false, descritivo = '' }: { participacoes: Participacao[]; vagas: VagaLivre[]; indicadores: string[]; encerrada?: boolean; descritivo?: string }) {
+export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrada = false, descritivo = '', funcao = '' }: { participacoes: Participacao[]; vagas: VagaLivre[]; indicadores: string[]; encerrada?: boolean; descritivo?: string; funcao?: string }) {
   const router = useRouter()
   const [aba, setAba] = useState<Aba>('aConfirmar')
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
@@ -110,7 +110,7 @@ export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrad
       )}
       {repetidas > 0 && <p className="text-sm text-texto-suave">{repetidas} currículo(s) já estavam nesta seleção e não foram analisados de novo.</p>}
 
-      {comparando && <CompararCandidatos participacoes={comparando} descritivo={descritivo} aoFechar={() => setComparando(null)} />}
+      {comparando && <CompararCandidatos participacoes={comparando} descritivo={descritivo} funcao={funcao} aoFechar={() => setComparando(null)} />}
       <PainelParticipacao participacao={selecionada} vagas={vagas} indicadores={indicadores} aoFechar={() => setAberta(null)} />
     </section>
   )

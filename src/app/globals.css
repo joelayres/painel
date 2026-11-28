@@ -97,3 +97,19 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* PDF da comparação de candidatos: na impressão, só a comparação, em paisagem, com as cores dos selos
+   e sempre no tema claro (no escuro, o fundo escuro gastaria tinta e o texto claro sumiria no papel). */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body:has(> .comparacao-impressao) { background: #ffffff; }
+  body:has(> .comparacao-impressao) > :not(.comparacao-impressao) { display: none !important; }
+  .comparacao-impressao { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .comparacao-impressao, .dark .comparacao-impressao, .dark.comparacao-impressao {
+    --fundo: #edf2f0;  --superficie: #ffffff;  --texto: #14231f;  --texto-suave: #52625d;
+    --borda: #d3ddd9;  --primaria: #2b6157;  color: #14231f;
+    --st-pendente-fundo: #fdf0d2;    --st-pendente-texto: #7a4f00;
+    --st-finalizada-fundo: #dcf1e4;  --st-finalizada-texto: #1c6239;
+    --st-reprovada-fundo: #fbe1df;   --st-reprovada-texto: #9a2620;
+  }
+}

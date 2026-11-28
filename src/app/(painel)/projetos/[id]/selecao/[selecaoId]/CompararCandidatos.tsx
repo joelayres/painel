@@ -1,7 +1,10 @@
 'use client'
 
-import { X } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { FileDown, X } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Botao } from '@/components/ui/Botao'
+import { dataBR } from '@/lib/formato/datas'
 import { ATENDE, PARECERES, TIPOS_ENTREVISTA, alinharRequisitos, placarRequisitos, rotuloClassificacao, rotuloResultado, type Atende } from '@/dominio/selecao'
 import type { Participacao } from './dados'
 
@@ -23,7 +26,9 @@ function Lista({ itens }: { itens: string[] }) {
 }
 
 // Candidatos lado a lado, uma coluna por candidato, com os requisitos do descritivo da vaga nas linhas.
-export function CompararCandidatos({ participacoes, descritivo, aoFechar }: { participacoes: Participacao[]; descritivo: string; aoFechar: () => void }) {
+// O PDF sai da impressão do navegador ("Salvar como PDF"): a tela vai direto no <body> para que, na
+// impressão, só ela apareça (ver .comparacao-impressao no globals.css).
+export function CompararCandidatos({ participacoes, descritivo, funcao = '', aoFechar }: { participacoes: Participacao[]; descritivo: string; funcao?: string; aoFechar: () => void }) {
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar()
     window.addEventListener('keydown', aoTeclar)
@@ -34,9 +39,25 @@ export function CompararCandidatos({ participacoes, descritivo, aoFechar }: { pa
   const requisitos = alinharRequisitos(analises.map((a) => a?.resposta.requisitos ?? []))
   const nome = (p: Participacao) => p.candidato?.nome ?? p.curriculo.nome_arquivo
 
+  const perfil = useRef<HTMLDetailsElement>(null)
+
+  // O título da página vira o nome sugerido do arquivo PDF; o descritivo sai sempre aberto no PDF.
+  function gerarPdf() {
+    const anterior = document.title
+    const estavaAberto = perfil.current?.open ?? false
+    document.title = `Comparação de candidatos${funcao ? ` - ${funcao}` : ''}`
+    if (perfil.current) perfil.current.open = true
+    try {
+      window.print()
+    } finally {
+      document.title = anterior
+      if (perfil.current) perfil.current.open = estavaAberto
+    }
+  }
+
   const linha = (rotulo: string, celula: (p: Participacao, i: number) => ReactNode) => (
-    <tr className="border-t border-borda align-top">
-      <th scope="row" className="sticky left-0 z-10 w-44 bg-superficie p-3 text-left font-medium text-texto-suave">{rotulo}</th>
+    <tr className="border-t border-borda align-top break-inside-avoid">
+      <th scope="row" className="sticky left-0 z-10 w-44 bg-superficie p-3 text-left font-medium text-texto-suave print:static">{rotulo}</th>
       {participacoes.map((p, i) => <td key={p.id} className="p-3">{celula(p, i)}</td>)}
     </tr>
   )
@@ -46,27 +67,33 @@ export function CompararCandidatos({ participacoes, descritivo, aoFechar }: { pa
     </tr>
   )
 
-  return (
-    <div className="fixed inset-0 z-40 flex items-stretch justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Comparar candidatos">
-      <button type="button" aria-label="Fechar" className="absolute inset-0 bg-black/40" onClick={aoFechar} />
-      <div className="relative flex w-full max-w-7xl flex-col bg-superficie shadow-2xl sm:rounded-xl">
-        <div className="flex items-center justify-between border-b border-borda px-5 py-4">
-          <h2 className="font-titulo text-2xl font-semibold">Comparar candidatos</h2>
-          <button type="button" onClick={aoFechar} aria-label="Fechar" className="rounded-full p-2 hover:bg-primaria-suave">
-            <X className="size-5" aria-hidden />
-          </button>
+  return createPortal(
+    <div className="comparacao-impressao fixed inset-0 z-40 flex items-stretch justify-center sm:p-6 print:static print:block print:p-0" role="dialog" aria-modal="true" aria-label="Comparar candidatos">
+      <button type="button" aria-label="Fechar" className="absolute inset-0 bg-black/40 print:hidden" onClick={aoFechar} />
+      <div className="relative flex w-full max-w-7xl flex-col bg-superficie shadow-2xl sm:rounded-xl print:block print:max-w-none print:shadow-none">
+        <div className="flex items-center justify-between gap-2 border-b border-borda px-5 py-4 print:px-0">
+          <div>
+            <h2 className="font-titulo text-2xl font-semibold">Comparar candidatos</h2>
+            <p className="hidden text-sm text-texto-suave print:block">{funcao ? `${funcao} · ` : ''}Gerado em {dataBR(new Date().toISOString().slice(0, 10))}</p>
+          </div>
+          <div className="flex items-center gap-2 print:hidden">
+            <Botao variante="secundario" onClick={gerarPdf}><FileDown className="size-4" aria-hidden />Gerar PDF</Botao>
+            <button type="button" onClick={aoFechar} aria-label="Fechar" className="rounded-full p-2 hover:bg-primaria-suave">
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
         </div>
-        <div className="flex-1 overflow-auto">
-          <details className="border-b border-borda px-5 py-3 text-sm">
-            <summary className="cursor-pointer font-medium text-primaria">Perfil da vaga (descritivo)</summary>
+        <div className="flex-1 overflow-auto print:overflow-visible">
+          <details ref={perfil} className="border-b border-borda px-5 py-3 text-sm print:px-0">
+            <summary className="cursor-pointer font-medium text-primaria print:list-none">Perfil da vaga (descritivo)</summary>
             <p className="mt-2 whitespace-pre-wrap">{descritivo}</p>
           </details>
-          <table className="w-full min-w-[640px] border-collapse text-sm">
+          <table className="w-full min-w-[640px] border-collapse text-sm print:min-w-0">
             <thead>
               <tr>
-                <th scope="col" className="sticky left-0 z-10 bg-superficie p-3 text-left"><span className="sr-only">Item</span></th>
+                <th scope="col" className="sticky left-0 z-10 bg-superficie p-3 text-left print:static"><span className="sr-only">Item</span></th>
                 {participacoes.map((p, i) => (
-                  <th key={p.id} scope="col" className="min-w-52 p-3 text-left align-bottom">
+                  <th key={p.id} scope="col" className="min-w-52 p-3 text-left align-bottom print:min-w-0">
                     <span className="block font-titulo text-3xl font-semibold text-primaria">{analises[i]?.nota ?? '—'}</span>
                     <span className="block font-semibold">{nome(p)}</span>
                   </th>
@@ -88,8 +115,8 @@ export function CompararCandidatos({ participacoes, descritivo, aoFechar }: { pa
 
               {requisitos.length > 0 && secao('Requisitos da vaga')}
               {requisitos.map((r, k) => (
-                <tr key={k} className="border-t border-borda align-top">
-                  <th scope="row" className="sticky left-0 z-10 w-44 bg-superficie p-3 text-left font-medium">{r.requisito}</th>
+                <tr key={k} className="border-t border-borda align-top break-inside-avoid">
+                  <th scope="row" className="sticky left-0 z-10 w-44 bg-superficie p-3 text-left font-medium print:static">{r.requisito}</th>
                   {r.porCandidato.map((item, i) => (
                     <td key={participacoes[i].id} className="p-3">
                       {item ? (
@@ -116,6 +143,7 @@ export function CompararCandidatos({ participacoes, descritivo, aoFechar }: { pa
           </table>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
