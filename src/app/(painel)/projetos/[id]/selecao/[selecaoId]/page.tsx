@@ -34,7 +34,7 @@ export default async function TelaSelecao({ params }: { params: Promise<{ id: st
       <Link href={`/projetos/${id}/selecao`} className="text-sm font-medium text-primaria hover:underline">← Seleções</Link>
       <CabecalhoSelecao selecao={selecao} funcoes={funcoes} />
       <ImportarCurriculos selecaoId={selecao.id} pendentes={pendentesDaSelecao(participacoes)} emAndamento={emAndamentoDaSelecao(participacoes)} encerrada={selecao.encerrada_em !== null} />
-      <ListaParticipacoes encerrada={selecao.encerrada_em !== null} descritivo={selecao.descritivo} participacoes={participacoes} vagas={vagasLivres} indicadores={indicadores ?? []} />
+      <ListaParticipacoes encerrada={selecao.encerrada_em !== null} descritivo={selecao.descritivo} funcao={selecao.funcao} participacoes={participacoes} vagas={vagasLivres} indicadores={indicadores ?? []} />
     </div>
   )
 }
