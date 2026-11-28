@@ -18,12 +18,12 @@ vi.mock('../../acoesSelecao', () => acoes)
 
 import { ListaParticipacoes } from '../ListaParticipacoes'
 
-function part(id: string, nome: string, nota: number, classificacao: Participacao['classificacao']): Participacao {
+function part(id: string, nome: string, nota: number, classificacao: Participacao['classificacao'], iaSugere: Participacao['analises'][number]['classificacao'] = 'parcial', requisitos: Participacao['analises'][number]['resposta']['requisitos'] = []): Participacao {
   return {
     id, situacao: 'analisada', analisando_desde: null, erro: null, classificacao, classificacao_por: null, resultado: 'em_andamento', do_banco: false, indicado_por: null, curriculo_id: `cv-${id}`,
     candidato: { id: `c-${id}`, nome, email: null, telefone: null, cidade: null, uf: null },
     curriculo: { nome_arquivo: 'cv.pdf' },
-    analises: [{ id: `a-${id}`, nota, classificacao: 'parcial', modelo: 'claude-sonnet-5-5', criado_em: '2026-11-25T10:00:00Z', descritivo: 'NR-13', resposta: { resumo: `Resumo ${nome}`, requisitos: [], pontosFortes: [], lacunas: [] } }],
+    analises: [{ id: `a-${id}`, nota, classificacao: iaSugere, modelo: 'claude-sonnet-5-5', criado_em: '2026-11-25T10:00:00Z', descritivo: 'NR-13', resposta: { resumo: `Resumo ${nome}`, requisitos, pontosFortes: [], lacunas: [] } }],
     entrevistas: [],
   }
 }
@@ -76,4 +76,47 @@ test('seleção encerrada não oferece reanalisar', () => {
   render(<ListaParticipacoes participacoes={lista} vagas={[]} indicadores={[]} encerrada />)
   expect(screen.queryByRole('button', { name: 'Reanalisar selecionados' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Confirmar sugestão da IA' })).toBeInTheDocument()
+})
+
+test('marca de uma vez os que a IA sugere como não aderentes', async () => {
+  const comNao = [...lista, part('5', 'Caio', 15, 'a_confirmar', 'nao_aderente'), part('6', 'Lia', 22, 'a_confirmar', 'nao_aderente')]
+  render(<ListaParticipacoes participacoes={comNao} vagas={[]} indicadores={[]} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Marcar não aderentes pela IA (2)' }))
+  expect(screen.getByRole('checkbox', { name: 'Marcar Caio' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'Marcar Lia' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'Marcar Maria' })).not.toBeChecked()
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar sugestão da IA' }))
+  expect(acoes.confirmarClassificacao).toHaveBeenCalledWith(['6', '5'])
+})
+
+test('sem sugestão de não aderente, o botão não aparece', () => {
+  render(<ListaParticipacoes participacoes={lista} vagas={[]} indicadores={[]} />)
+  expect(screen.queryByRole('button', { name: /Marcar não aderentes/ })).not.toBeInTheDocument()
+})
+
+test('compara os candidatos marcados lado a lado', async () => {
+  const nr13 = (atende: 'sim' | 'parcial' | 'nao', evidencia: string) => [{ requisito: 'Experiência com NR-13', atende, evidencia }]
+  const aderentes = [part('7', 'Bia', 88, 'aderente', 'aderente', nr13('sim', '5 anos em caldeiras')), part('8', 'Davi', 70, 'parcial', 'parcial', nr13('nao', 'Não consta'))]
+  render(<ListaParticipacoes participacoes={aderentes} vagas={[]} indicadores={[]} descritivo="Mecânico com NR-13" />)
+  await userEvent.click(screen.getByRole('tab', { name: /Aderentes e parciais/ }))
+  const comparar = screen.getByRole('button', { name: 'Comparar selecionados' })
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Marcar Bia' }))
+  expect(comparar).toBeDisabled()
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Marcar Davi' }))
+  await userEvent.click(comparar)
+  const tela = screen.getByRole('dialog', { name: 'Comparar candidatos' })
+  expect(within(tela).getByText('Mecânico com NR-13')).toBeInTheDocument()
+  expect(within(tela).getByRole('columnheader', { name: /Bia/ })).toBeInTheDocument()
+  expect(within(tela).getByRole('columnheader', { name: /Davi/ })).toBeInTheDocument()
+  expect(within(tela).getByRole('rowheader', { name: 'Experiência com NR-13' })).toBeInTheDocument()
+  expect(within(tela).getByText('5 anos em caldeiras')).toBeInTheDocument()
+})
+
+test('compara no máximo 5', async () => {
+  const muitos = ['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => part(`m${i}`, n, 80 - i, 'aderente'))
+  render(<ListaParticipacoes participacoes={muitos} vagas={[]} indicadores={[]} />)
+  await userEvent.click(screen.getByRole('tab', { name: /Aderentes e parciais/ }))
+  for (const n of ['A', 'B', 'C', 'D', 'E', 'F']) await userEvent.click(screen.getByRole('checkbox', { name: `Marcar ${n}` }))
+  expect(screen.getByRole('button', { name: 'Comparar selecionados' })).toBeDisabled()
+  expect(screen.getByText('Para comparar, marque de 2 a 5 candidatos.')).toBeInTheDocument()
 })
