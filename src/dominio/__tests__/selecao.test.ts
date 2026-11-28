@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { rotuloClassificacao, rotuloParecer, rotuloResultado, rotuloTipoEntrevista, separarAbas, type LinhaParticipacao } from '../selecao'
+import { alinharRequisitos, placarRequisitos, rotuloClassificacao, rotuloParecer, rotuloResultado, rotuloTipoEntrevista, separarAbas, type LinhaParticipacao } from '../selecao'
 
 const linha = (id: string, nota: number | null, classificacao: LinhaParticipacao['classificacao'], situacao = 'analisada', nome = id): LinhaParticipacao =>
   ({ id, nome, nota, classificacao, situacao, resultado: 'em_andamento', resumo: null })
@@ -29,4 +29,32 @@ test('rótulos', () => {
   expect(rotuloResultado('aprovado_nao_escolhido')).toBe('Aprovado mas não escolhido')
   expect(rotuloParecer('ressalvas')).toBe('Recomendado com ressalvas')
   expect(rotuloTipoEntrevista('cliente')).toBe('Entrevista TNGO/Braskem')
+})
+
+const req = (requisito: string, atende: 'sim' | 'parcial' | 'nao' = 'sim') => ({ requisito, atende, evidencia: '' })
+
+test('alinha requisitos iguais ou parecidos na mesma linha', () => {
+  const linhas = alinharRequisitos([
+    [req('Experiência com NR-13'), req('Curso técnico em mecânica')],
+    [req('Curso Técnico de Mecânica', 'parcial'), req('experiência com a NR-13', 'nao')],
+  ])
+  expect(linhas.map((l) => l.requisito)).toEqual(['Experiência com NR-13', 'Curso técnico em mecânica'])
+  expect(linhas[0].porCandidato.map((r) => r?.atende)).toEqual(['sim', 'nao'])
+  expect(linhas[1].porCandidato.map((r) => r?.atende)).toEqual(['sim', 'parcial'])
+})
+
+test('requisito que só um candidato tem vira linha própria, vazia para os outros', () => {
+  const linhas = alinharRequisitos([[req('CNH categoria D')], [req('Inglês fluente')]])
+  expect(linhas).toHaveLength(2)
+  expect(linhas[0].porCandidato[1]).toBeNull()
+  expect(linhas[1].porCandidato[0]).toBeNull()
+})
+
+test('candidato sem análise não quebra o alinhamento', () => {
+  const linhas = alinharRequisitos([[req('NR-35')], []])
+  expect(linhas[0].porCandidato).toEqual([req('NR-35'), null])
+})
+
+test('placar de requisitos', () => {
+  expect(placarRequisitos([req('a'), req('b', 'parcial'), req('c', 'nao'), req('d')])).toEqual({ sim: 2, parcial: 1, nao: 1 })
 })

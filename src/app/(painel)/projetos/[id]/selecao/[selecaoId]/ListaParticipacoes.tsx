@@ -6,6 +6,7 @@ import { Botao } from '@/components/ui/Botao'
 import { rotuloClassificacao, rotuloResultado, separarAbas, type LinhaParticipacao } from '@/dominio/selecao'
 import { confirmarClassificacao, reanalisar } from '../acoesSelecao'
 import type { Participacao } from './dados'
+import { CompararCandidatos, MAXIMO_COMPARACAO } from './CompararCandidatos'
 import { PainelParticipacao, type VagaLivre } from './PainelParticipacao'
 
 type Aba = 'aConfirmar' | 'aderentes' | 'naoAderentes'
@@ -13,11 +14,12 @@ type Linha = LinhaParticipacao & { p: Participacao }
 
 const ABAS: [Aba, string][] = [['aConfirmar', 'A confirmar'], ['aderentes', 'Aderentes e parciais'], ['naoAderentes', 'Não aderentes']]
 
-export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrada = false }: { participacoes: Participacao[]; vagas: VagaLivre[]; indicadores: string[]; encerrada?: boolean }) {
+export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrada = false, descritivo = '' }: { participacoes: Participacao[]; vagas: VagaLivre[]; indicadores: string[]; encerrada?: boolean; descritivo?: string }) {
   const router = useRouter()
   const [aba, setAba] = useState<Aba>('aConfirmar')
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
   const [aberta, setAberta] = useState<string | null>(null)
+  const [comparando, setComparando] = useState<Participacao[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, iniciar] = useTransition()
 
@@ -49,6 +51,9 @@ export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrad
   }
 
   const ids = [...marcadas].filter((id) => visiveis.some((l) => l.id === id))
+  // Na aba "A confirmar": os que a IA sugere como não aderentes, para confirmar todos de uma vez.
+  const naoAderentesIA = aba === 'aConfirmar' ? visiveis.filter((l) => l.p.analises[0]?.classificacao === 'nao_aderente') : []
+  const podeComparar = ids.length >= 2 && ids.length <= MAXIMO_COMPARACAO
 
   return (
     <section className="flex flex-col gap-3">
@@ -71,8 +76,13 @@ export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrad
         {aba === 'aConfirmar' && (
           <Botao disabled={!ids.length || enviando} onClick={() => executar(() => confirmarClassificacao(ids))}>Confirmar sugestão da IA</Botao>
         )}
+        {naoAderentesIA.length > 0 && (
+          <Botao variante="secundario" disabled={enviando} onClick={() => setMarcadas(new Set(naoAderentesIA.map((l) => l.id)))}>Marcar não aderentes pela IA ({naoAderentesIA.length})</Botao>
+        )}
+        <Botao variante="secundario" disabled={!podeComparar} onClick={() => setComparando(visiveis.filter((l) => marcadas.has(l.id)).map((l) => l.p))}>Comparar selecionados</Botao>
         {!encerrada && <Botao variante="secundario" disabled={!ids.length || enviando} onClick={() => executar(() => reanalisar(ids))}>Reanalisar selecionados</Botao>}
       </div>
+      {ids.length > MAXIMO_COMPARACAO && <p className="text-sm text-texto-suave">Para comparar, marque de 2 a {MAXIMO_COMPARACAO} candidatos.</p>}
       {erro && <p role="alert" className="text-sm text-[var(--st-reprovada-texto)]">{erro}</p>}
 
       {visiveis.length === 0 ? (
@@ -100,6 +110,7 @@ export function ListaParticipacoes({ participacoes, vagas, indicadores, encerrad
       )}
       {repetidas > 0 && <p className="text-sm text-texto-suave">{repetidas} currículo(s) já estavam nesta seleção e não foram analisados de novo.</p>}
 
+      {comparando && <CompararCandidatos participacoes={comparando} descritivo={descritivo} aoFechar={() => setComparando(null)} />}
       <PainelParticipacao participacao={selecionada} vagas={vagas} indicadores={indicadores} aoFechar={() => setAberta(null)} />
     </section>
   )
