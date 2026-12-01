@@ -1,7 +1,8 @@
 import { exigirEquipe } from '@/lib/auth/perfil'
 import { rpcLivre, semTipos } from '@/lib/curriculos/rpc'
 import { criarClienteServidor } from '@/lib/supabase/servidor'
-import { CHAVES, FiltrosCandidatos } from './FiltrosCandidatos'
+import { CHAVES } from './chaves'
+import { FiltrosCandidatos } from './FiltrosCandidatos'
 import { TabelaCandidatos, type LinhaCandidato } from './TabelaCandidatos'
 
 export const metadata = { title: 'Candidatos · Painel de Mobilização' }
