@@ -5,9 +5,8 @@ import { useState } from 'react'
 import { Botao } from '@/components/ui/Botao'
 import { Campo, classeControle } from '@/components/ui/Campo'
 import { CLASSIFICACOES, RESULTADOS } from '@/dominio/selecao'
+import { CHAVES } from './chaves'
 
-// A ordem dos filtros no endereço é fixa: o link da busca pode ser compartilhado.
-export const CHAVES = ['nome', 'funcao', 'resultado', 'classificacao', 'nota', 'uf', 'desde', 'indicacao'] as const
 
 export function FiltrosCandidatos({ indicadores }: { indicadores: string[] }) {
   const router = useRouter()
