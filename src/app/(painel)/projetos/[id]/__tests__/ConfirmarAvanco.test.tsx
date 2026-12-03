@@ -6,16 +6,21 @@ import { hojeSP } from '@/dominio/tempo'
 import { vagaExemplo } from '@/test/vagas'
 
 const concluirEtapas = vi.fn()
+const desfazerEtapas = vi.fn()
 const refresh = vi.fn()
-vi.mock('@/app/(painel)/vagas/[id]/acoesVaga', () => ({ concluirEtapas: (...a: unknown[]) => concluirEtapas(...a) }))
+vi.mock('@/app/(painel)/vagas/[id]/acoesVaga', () => ({
+  concluirEtapas: (...a: unknown[]) => concluirEtapas(...a),
+  desfazerEtapas: (...a: unknown[]) => desfazerEtapas(...a),
+}))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
-import { ConfirmarAvanco } from '../ConfirmarAvanco'
+import { ConfirmarAvanco, ConfirmarRetorno } from '../ConfirmarAvanco'
 
 const vaga = vagaExemplo('v1', { cor: 'verde', etapaAtual: 4 })
 
 beforeEach(() => {
   concluirEtapas.mockReset()
+  desfazerEtapas.mockReset()
   refresh.mockReset()
 })
 
@@ -78,4 +83,31 @@ test('uma nova tentativa limpa o erro da anterior', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Concluir' }))
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   terminar({ ok: true })
+})
+
+test('retorno: lista as etapas, avisa das datas e desfaz sem pedir data', async () => {
+  desfazerEtapas.mockResolvedValue({ ok: true })
+  const aoFechar = vi.fn()
+  render(<ConfirmarRetorno vaga={vaga} de={3} ate={2} etapas={ETAPAS_PADRAO} aoFechar={aoFechar} />)
+  const dialogo = screen.getByRole('dialog')
+  expect(dialogo).toHaveTextContent('Desfazer 2 etapas: Captura de Mercado e Triagem de Candidatos')
+  expect(dialogo).toHaveTextContent('As datas de conclusão dessas etapas serão apagadas.')
+  expect(screen.queryByLabelText('Data')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+  await waitFor(() => expect(desfazerEtapas).toHaveBeenCalledWith('v1', 3, 2))
+  await waitFor(() => expect(aoFechar).toHaveBeenCalled())
+  expect(refresh).toHaveBeenCalled()
+})
+
+test('retorno de uma só etapa no singular', () => {
+  render(<ConfirmarRetorno vaga={vaga} de={3} ate={3} etapas={ETAPAS_PADRAO} aoFechar={() => {}} />)
+  expect(screen.getByRole('dialog')).toHaveTextContent('Desfazer Triagem de Candidatos')
+  expect(screen.getByRole('dialog')).toHaveTextContent('A data de conclusão dessa etapa será apagada.')
+})
+
+test('retorno mostra o erro em alerta e atualiza a tela', async () => {
+  desfazerEtapas.mockResolvedValue({ ok: false, erro: 'Esta vaga mudou enquanto você olhava. Atualize a página.' })
+  render(<ConfirmarRetorno vaga={vaga} de={3} ate={2} etapas={ETAPAS_PADRAO} aoFechar={() => {}} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Esta vaga mudou enquanto você olhava. Atualize a página.')
 })

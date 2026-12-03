@@ -11,7 +11,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 const vagaRecarregada = vi.fn()
 vi.mock('@/lib/painel/dados', () => ({ carregarVaga: (...a: unknown[]) => vagaRecarregada(...a) }))
 vi.mock('@/dominio/tempo', () => ({ hojeSP: () => '2026-10-28' }))
-const { cancelarVaga, candidatoDesistiu, concluirEtapa, concluirEtapas, salvarVaga } = await import('../acoesVaga')
+const { cancelarVaga, candidatoDesistiu, concluirEtapa, concluirEtapas, desfazerEtapas, salvarVaga } = await import('../acoesVaga')
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -42,6 +42,22 @@ test('concluir várias etapas chama a função do banco com o intervalo', async 
 test('etapa obrigatória vira mensagem clara', async () => {
   rpc.mockResolvedValue({ error: { message: 'etapa obrigatória' } })
   expect(await concluirEtapas('v', 3, 5, '2026-10-28')).toEqual({ ok: false, erro: 'Esta etapa é obrigatória e não pode ser excluída nem renomeada.' })
+})
+
+test('desfazer várias etapas desfaz uma a uma, da última para trás', async () => {
+  rpc.mockResolvedValue({ error: null })
+  expect(await desfazerEtapas('v', 5, 3)).toEqual({ ok: true })
+  expect(rpc.mock.calls).toEqual([
+    ['desfazer_etapa', { p_vaga: 'v', p_ordem_esperada: 5 }],
+    ['desfazer_etapa', { p_vaga: 'v', p_ordem_esperada: 4 }],
+    ['desfazer_etapa', { p_vaga: 'v', p_ordem_esperada: 3 }],
+  ])
+})
+
+test('desfazer várias etapas para no primeiro erro', async () => {
+  rpc.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { message: 'etapa mudou' } })
+  expect(await desfazerEtapas('v', 5, 3)).toEqual({ ok: false, erro: 'Esta vaga mudou enquanto você olhava. Atualize a página.' })
+  expect(rpc).toHaveBeenCalledTimes(2)
 })
 
 const ONDA = '11111111-1111-4111-8111-111111111111'
