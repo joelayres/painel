@@ -54,6 +54,21 @@ export async function desfazerEtapa(vagaId: string, ordemEsperada: number): Prom
   return resposta(error)
 }
 
+// Desfaz as etapas concluídas de `de` (a última) até `ate`, uma a uma, de trás para frente.
+// Cada passo confere a etapa esperada; no primeiro erro para, e o que já foi desfeito fica desfeito.
+export async function desfazerEtapas(vagaId: string, de: number, ate: number): Promise<Resposta> {
+  await exigirEquipe()
+  const sb = await criarClienteServidor()
+  for (let ordem = de; ordem >= ate; ordem--) {
+    const { error } = await sb.rpc('desfazer_etapa', { p_vaga: vagaId, p_ordem_esperada: ordem })
+    if (error) {
+      if (ordem < de) revalidatePath('/', 'layout')
+      return resposta(error)
+    }
+  }
+  return resposta(null)
+}
+
 export async function candidatoDesistiu(vagaId: string): Promise<Resposta> {
   await exigirEquipe()
   const sb = await criarClienteServidor()

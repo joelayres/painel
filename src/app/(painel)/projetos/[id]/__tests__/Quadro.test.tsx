@@ -4,7 +4,7 @@ import { ETAPAS_PADRAO } from '@/dominio/etapas'
 import { vagaExemplo } from '@/test/vagas'
 import { Quadro } from '../Quadro'
 
-vi.mock('@/app/(painel)/vagas/[id]/acoesVaga', () => ({ concluirEtapas: vi.fn() }))
+vi.mock('@/app/(painel)/vagas/[id]/acoesVaga', () => ({ concluirEtapas: vi.fn(), desfazerEtapas: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 function simularPonteiro(fino: boolean) {
@@ -55,13 +55,18 @@ test('soltar na coluna 6 abre a confirmação com as duas etapas', () => {
   expect(screen.getByRole('dialog')).toHaveTextContent('Concluir 2 etapas: Entrevista - Timenow e Entrevista - TNGO/Braskem')
 })
 
-test('soltar na própria coluna ou numa anterior não abre nada', () => {
+test('soltar na própria coluna não abre nada', () => {
   render(<Quadro vagas={vagasArraste()} etapas={ETAPAS_PADRAO} podeArrastar />)
-  const cartao = screen.getByRole('link', { name: /Lucas Santos/ })
-  fireEvent.dragStart(cartao)
+  fireEvent.dragStart(screen.getByRole('link', { name: /Lucas Santos/ }))
   fireEvent.drop(screen.getByRole('region', { name: 'Entrevista - Timenow (1)' }))
-  fireEvent.drop(screen.getByRole('region', { name: 'Treinamento (0)' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('soltar numa coluna anterior abre a confirmação para desfazer as etapas', () => {
+  render(<Quadro vagas={vagasArraste()} etapas={ETAPAS_PADRAO} podeArrastar />)
+  fireEvent.dragStart(screen.getByRole('link', { name: /Lucas Santos/ }))
+  fireEvent.drop(screen.getByRole('region', { name: 'Captura de Mercado (0)' }))
+  expect(screen.getByRole('dialog')).toHaveTextContent('Desfazer 2 etapas: Captura de Mercado e Triagem de Candidatos')
 })
 
 test('soltar em Mobilizadas conclui tudo o que falta', () => {
