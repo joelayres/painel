@@ -45,11 +45,11 @@ test('código certo leva ao painel', async () => {
   expect(auth.verifyOtp).toHaveBeenCalledWith({ email: 'a@b.com', token: '123456', type: 'email' })
 })
 
-test('código certo sem perfil ativo encerra a sessão', async () => {
+test('código certo sem perfil ativo mostra o aviso sem sair (o login vale nos outros sistemas)', async () => {
   auth.verifyOtp.mockResolvedValue({ error: null })
   rpc.mockResolvedValue({ data: null, error: null })
   expect(await verificarCodigo('a@b.com', '123456')).toEqual({ ok: true, destino: '/entrar?erro=sem-acesso' })
-  expect(auth.signOut).toHaveBeenCalled()
+  expect(auth.signOut).not.toHaveBeenCalled()
 })
 
 test('sair encerra a sessão e volta para a entrada', async () => {

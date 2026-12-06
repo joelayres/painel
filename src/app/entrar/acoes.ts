@@ -27,10 +27,10 @@ export async function verificarCodigo(
   if (error) return { ok: false, erro: 'Código inválido ou expirado.' }
   const { data: perfil, error: erroPerfil } = await supabase.rpc('meu_perfil')
   if (erroPerfil) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
     return { ok: false, erro: 'Não foi possível entrar agora. Tente de novo em instantes.' }
   }
-  if (!perfil) await supabase.auth.signOut()
+  // Sem sair: o login é único entre Portal, Financeiro e Painel, e a pessoa pode ter acesso a outro deles.
   return { ok: true, destino: rotaInicial((perfil as Perfil | null) ?? null) }
 }
 
