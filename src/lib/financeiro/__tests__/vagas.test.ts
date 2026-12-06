@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { VagaPainel } from '@/dominio/painel'
-import { paraFinanceiro } from '../vagas'
+import { listarProjetosFinanceiro, paraFinanceiro } from '../vagas'
 
 const etapa = (ordem: number, fixa: 'captura' | 'admissao' | null, fim: string, concluidaEm: string | null) =>
   ({ ordem, nome: `Etapa ${ordem}`, fixa, inicio: fim, fim, concluidaEm })
@@ -28,4 +28,25 @@ test('vaga em captura: previsão, sem admissão', () => {
     etapaAtual: 1, inicioEtapaAtual: '2026-11-01', admissaoEstimada: '2026-11-20', conclusaoEstimada: '2026-11-27',
   }, false, false)
   expect(paraFinanceiro(v)).toMatchObject({ dataMobilizacao: '2026-11-27', admitida: false, mobilizada: false })
+})
+
+// Lista de projetos lida direto do banco (sem montar o quadro de todos os projetos só para saber nome e encerramento).
+const banco = (tabelas: Record<string, unknown[]>, falhar?: string) => ({
+  from: (t: string) => ({ select: async () => (falhar === t ? { data: null, error: { message: 'falhou' } } : { data: tabelas[t] ?? [], error: null }) }),
+}) as never
+
+test('projetos para o Financeiro: nome, cliente e encerramento, sem montar o quadro', async () => {
+  const sb = banco({
+    projetos: [{ id: 'p1', nome: 'Braskem 2027', cliente_id: 'c1', encerrado_em: null }, { id: 'p2', nome: 'Parada', cliente_id: 'c1', encerrado_em: '2026-11-01T00:00:00Z' }],
+    clientes: [{ id: 'c1', nome: 'Braskem' }],
+  })
+  expect(await listarProjetosFinanceiro(sb)).toEqual([
+    { id: 'p1', nome: 'Braskem 2027', cliente: 'Braskem', encerrado: false },
+    { id: 'p2', nome: 'Parada', cliente: 'Braskem', encerrado: true },
+  ])
+})
+
+test('projetos para o Financeiro: cliente que não existe ou falha de leitura lança', async () => {
+  await expect(listarProjetosFinanceiro(banco({ projetos: [{ id: 'p1', nome: 'X', cliente_id: 'c9', encerrado_em: null }], clientes: [] }))).rejects.toThrow('cliente que não existe')
+  await expect(listarProjetosFinanceiro(banco({}, 'projetos'))).rejects.toThrow('falhou')
 })

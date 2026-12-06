@@ -397,6 +397,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"versao_dados": {
+                  Row: {
+                    "alterado_em": string,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alterado_em"?: string,"id"?: number
+                  }
+                  Update: {
+                    "alterado_em"?: string,"id"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"usuarios": {
                   Row: {
                     "ativo": boolean,"cliente_id": string | null,"criado_em": string,"email": string,"id": string,"nome": string,"perfil": string,"usuario_id": string | null
