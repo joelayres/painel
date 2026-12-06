@@ -507,6 +507,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"versao_dados": {
+                  Row: {
+                    "alterado_em": string,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alterado_em"?: string,"id"?: number
+                  }
+                  Update: {
+                    "alterado_em"?: string,"id"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
