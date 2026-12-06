@@ -3,7 +3,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "painel": {
           Tables: {
             "analises_ia": {
                   Row: {
@@ -812,7 +812,7 @@ isOneToOne: false
 
 type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "painel">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -916,7 +916,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "painel": {
           Enums: {
             
           }

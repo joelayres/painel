@@ -1,6 +1,10 @@
 // Cadastro de quem entra no painel: cria o login (sem senha; entra por código no e-mail) e o perfil.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/tipos'
+
+type Sb = SupabaseClient<Database, 'painel'>
 import { z } from 'zod'
+import { criarOuReaproveitarLogin, sincronizarBloqueio } from '@/lib/auth/loginCompartilhado'
 import type { Perfil } from '@/lib/auth/perfil'
 import { validar } from '@/lib/validacao/vaga'
 
@@ -18,41 +22,33 @@ export const esquemaUsuario = z.object({
 export type PerfilUsuario = Perfil
 export const ROTULO_PERFIL: Record<PerfilUsuario, string> = { rh: 'Administrador', analista: 'Analista de RH', gestor: 'Gestor Timenow', cliente: 'Cliente' }
 
-// Bloqueio longo: o Supabase não tem "para sempre" (mesmo valor do HE Timenow).
-const BLOQUEIO = '876000h'
 
-export async function cadastrarUsuario(admin: SupabaseClient, entrada: unknown): Promise<{ ok: true } | { ok: false; erros: Record<string, string> }> {
+export async function cadastrarUsuario(admin: Sb, entrada: unknown): Promise<{ ok: true } | { ok: false; erros: Record<string, string> }> {
   const r = validar(esquemaUsuario, entrada)
   if (!r.ok) return r
   const d = r.dados
   const { data: existente } = await admin.from('usuarios').select('id').eq('email', d.email).maybeSingle()
   if (existente) return { ok: false, erros: { email: 'E-mail já cadastrado.' } }
-  const { data: criado, error } = await admin.auth.admin.createUser({ email: d.email, email_confirm: true })
-  // Pessoa removida antes continua no login: reaproveita o acesso e tira o bloqueio.
-  const reaproveitado = error?.code === 'email_exists' ? await usuarioDoLogin(admin, d.email) : null
-  const usuarioId = criado.user?.id ?? reaproveitado
-  if (!usuarioId) return { ok: false, erros: { email: 'Não foi possível criar o acesso deste e-mail.' } }
-  const { error: e2 } = await admin.from('usuarios').insert({ usuario_id: usuarioId, nome: d.nome, email: d.email, perfil: d.perfil, cliente_id: d.clienteId })
+  // O login é o mesmo do Portal e do Financeiro (e de quem foi removido antes): o que já existe é reaproveitado.
+  const login = await criarOuReaproveitarLogin(admin, d.email)
+  if (!login) return { ok: false, erros: { email: 'Não foi possível criar o acesso deste e-mail.' } }
+  const { error: e2 } = await admin.from('usuarios').insert({ usuario_id: login.id, nome: d.nome, email: d.email, perfil: d.perfil, cliente_id: d.clienteId })
   if (e2) {
-    if (!reaproveitado) await admin.auth.admin.deleteUser(usuarioId)
+    if (login.criado) await admin.auth.admin.deleteUser(login.id)
     return { ok: false, erros: { _: 'Não foi possível salvar. Tente de novo.' } }
   }
-  if (reaproveitado) await admin.auth.admin.updateUserById(reaproveitado, { ban_duration: 'none' })
+  // Login reaproveitado pode estar bloqueado (removido antes): agora está ativo aqui, então libera.
+  if (!login.criado) await sincronizarBloqueio(admin, login.id)
   return { ok: true }
 }
 
-async function usuarioDoLogin(admin: SupabaseClient, email: string): Promise<string | null> {
-  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 })
-  return data?.users.find((u) => u.email?.toLowerCase() === email)?.id ?? null
-}
-
-export async function alterarUsuario(admin: SupabaseClient, id: string, entrada: { nome: string; perfil: PerfilUsuario; clienteId: string | null; ativo: boolean }): Promise<{ ok: true } | { ok: false; erros: Record<string, string> }> {
+export async function alterarUsuario(admin: Sb, id: string, entrada: { nome: string; perfil: PerfilUsuario; clienteId: string | null; ativo: boolean }): Promise<{ ok: true } | { ok: false; erros: Record<string, string> }> {
   const { data: atual } = await admin.from('usuarios').select('usuario_id').eq('id', id).single()
   const { error } = await admin.from('usuarios').update({ nome: entrada.nome.trim(), perfil: entrada.perfil, cliente_id: entrada.perfil === 'cliente' ? entrada.clienteId : null, ativo: entrada.ativo }).eq('id', id)
   if (error) return { ok: false, erros: { _: 'Não foi possível salvar. Tente de novo.' } }
+  // Inativo aqui só bloqueia o login se não estiver ativo no Portal nem no Financeiro.
   if (atual?.usuario_id) {
-    const { error: e2 } = await admin.auth.admin.updateUserById(atual.usuario_id, { ban_duration: entrada.ativo ? 'none' : BLOQUEIO })
-    if (e2) return { ok: false, erros: { _: 'A situação foi gravada, mas o bloqueio do acesso falhou. Tente de novo.' } }
+    if (!(await sincronizarBloqueio(admin, atual.usuario_id))) return { ok: false, erros: { _: 'A situação foi gravada, mas o bloqueio do acesso falhou. Tente de novo.' } }
   }
   return { ok: true }
 }
