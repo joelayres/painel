@@ -1,5 +1,8 @@
 // Acesso por projeto: quem (gestor ou cliente) enxerga cada projeto. O Administrador vê todos.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/tipos'
+
+type Sb = SupabaseClient<Database, 'painel'>
 import type { Perfil } from '@/lib/auth/perfil'
 
 type Resultado = { ok: true } | { ok: false; erro: string }
@@ -13,12 +16,12 @@ function traduzir(mensagem: string): string {
   return GENERICO
 }
 
-export async function liberarAcesso(sb: SupabaseClient, projetoId: string, usuarioId: string): Promise<Resultado> {
+export async function liberarAcesso(sb: Sb, projetoId: string, usuarioId: string): Promise<Resultado> {
   const { error } = await sb.from('projeto_acessos').insert({ projeto_id: projetoId, usuario_id: usuarioId })
   return error ? { ok: false, erro: traduzir(error.message) } : { ok: true }
 }
 
-export async function removerAcesso(sb: SupabaseClient, projetoId: string, usuarioId: string): Promise<Resultado> {
+export async function removerAcesso(sb: Sb, projetoId: string, usuarioId: string): Promise<Resultado> {
   const { error } = await sb.from('projeto_acessos').delete().eq('projeto_id', projetoId).eq('usuario_id', usuarioId)
   return error ? { ok: false, erro: traduzir(error.message) } : { ok: true }
 }
@@ -27,7 +30,7 @@ export type PessoaProjeto = { id: string; nome: string; perfil: Perfil }
 export type PessoaLiberavel = PessoaProjeto & { clienteId: string | null }
 
 // Quem já tem acesso e quem ainda pode receber (as funções do banco decidem o que cada perfil enxerga).
-export async function carregarPessoasDoProjeto(sb: SupabaseClient, projetoId: string): Promise<{ liberadas: PessoaProjeto[]; liberaveis: PessoaLiberavel[] }> {
+export async function carregarPessoasDoProjeto(sb: Sb, projetoId: string): Promise<{ liberadas: PessoaProjeto[]; liberaveis: PessoaLiberavel[] }> {
   const [doProjeto, liberaveis] = await Promise.all([
     sb.rpc('pessoas_do_projeto', { p_projeto: projetoId }),
     sb.rpc('pessoas_liberaveis', { p_projeto: projetoId }),

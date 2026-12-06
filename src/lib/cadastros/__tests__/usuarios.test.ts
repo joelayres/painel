@@ -1,11 +1,15 @@
 // @vitest-environment node
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { expect, test, vi } from 'vitest'
 import { alterarUsuario, cadastrarUsuario, esquemaUsuario, ROTULO_PERFIL } from '../usuarios'
 
 function admin(opcoes: { existente?: boolean; banFalha?: boolean; emailNoAuth?: string }) {
   const inserts: unknown[] = []
-  const updateUserById = vi.fn(async () => ({ error: opcoes.banFalha ? { message: 'falhou' } : null }))
+  const updateUserById = vi.fn(async () => ({ error: null }))
+  // Funções do login compartilhado (schema public do banco do Portal).
+  const rpc = vi.fn(async (nome: string) => ({
+    data: (nome === 'login_por_email' ? 'antigo' : true) as unknown,
+    error: nome === 'sincronizar_bloqueio_login' && opcoes.banFalha ? { message: 'falhou' } : null,
+  }))
   const cliente = {
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: opcoes.existente ? { id: 'x' } : null }), single: async () => ({ data: { usuario_id: 'auth-1' } }) }) }),
@@ -15,20 +19,21 @@ function admin(opcoes: { existente?: boolean; banFalha?: boolean; emailNoAuth?: 
     auth: {
       admin: {
         createUser: async () => (opcoes.emailNoAuth ? { data: { user: null }, error: { code: 'email_exists', message: 'already registered' } } : { data: { user: { id: 'novo' } }, error: null }),
-        listUsers: async () => ({ data: { users: [{ id: 'antigo', email: opcoes.emailNoAuth }] }, error: null }),
         updateUserById,
         deleteUser: vi.fn(),
       },
     },
+    schema: () => ({ rpc }),
   }
-  return { cliente: cliente as unknown as SupabaseClient, inserts, updateUserById }
+  return { cliente: cliente as never, inserts, updateUserById, rpc }
 }
 
-test('e-mail que ainda existe no login (pessoa removida antes) é reaproveitado', async () => {
+test('e-mail que já tem login (removido antes, ou do Portal/Financeiro) é reaproveitado e o bloqueio é acertado', async () => {
   const a = admin({ emailNoAuth: 'cliente@braskem.com.br' })
   expect(await cadastrarUsuario(a.cliente, { nome: 'Cliente', email: 'cliente@braskem.com.br', perfil: 'gestor' })).toEqual({ ok: true })
   expect(a.inserts).toEqual([{ usuario_id: 'antigo', nome: 'Cliente', email: 'cliente@braskem.com.br', perfil: 'gestor', cliente_id: null }])
-  expect(a.updateUserById).toHaveBeenCalledWith('antigo', { ban_duration: 'none' })
+  expect(a.rpc).toHaveBeenCalledWith('sincronizar_bloqueio_login', { p_usuario: 'antigo' })
+  expect(a.updateUserById).not.toHaveBeenCalled()
 })
 
 test('falha no bloqueio do login é avisada', async () => {

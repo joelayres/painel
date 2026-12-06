@@ -5,7 +5,9 @@ import type { Database } from './tipos'
 
 export async function criarClienteServidor() {
   const cookieStore = await cookies()
+  // Banco único: as tabelas do Painel ficam no schema painel do banco do Portal.
   return createServerClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    db: { schema: 'painel' },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (lista) => {

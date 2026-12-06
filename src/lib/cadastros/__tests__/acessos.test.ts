@@ -1,5 +1,4 @@
 // @vitest-environment node
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { expect, test } from 'vitest'
 import { carregarPessoasDoProjeto, liberarAcesso, removerAcesso } from '../acessos'
 
@@ -10,7 +9,7 @@ function sb(mensagem?: string) {
       insert: async () => r,
       delete: () => ({ eq: () => ({ eq: async () => r }) }),
     }),
-  } as unknown as SupabaseClient
+  } as never
 }
 
 test('liberarAcesso traduz cliente diferente', async () => {
@@ -39,7 +38,7 @@ test('carregarPessoasDoProjeto tira das liberáveis quem já tem acesso', async 
       { id: 'b', nome: 'Beto', perfil: 'cliente', cliente_id: 'c1' },
     ],
   }
-  const cli = { rpc: async (nome: string, args: unknown) => (expect(args).toEqual({ p_projeto: 'p' }), { data: dados[nome], error: null }) } as unknown as SupabaseClient
+  const cli = { rpc: async (nome: string, args: unknown) => (expect(args).toEqual({ p_projeto: 'p' }), { data: dados[nome], error: null }) } as never
   expect(await carregarPessoasDoProjeto(cli, 'p')).toEqual({
     liberadas: [{ id: 'a', nome: 'Ana', perfil: 'gestor' }],
     liberaveis: [{ id: 'b', nome: 'Beto', perfil: 'cliente', clienteId: 'c1' }],
@@ -51,6 +50,6 @@ test('removerAcesso traduz analista não libera este perfil', async () => {
 })
 
 test('carregarPessoasDoProjeto falha com erro claro quando uma RPC falha', async () => {
-  const cli = { rpc: async (nome: string) => (nome === 'pessoas_liberaveis' ? { data: null, error: { message: 'x' } } : { data: [], error: null }) } as unknown as SupabaseClient
+  const cli = { rpc: async (nome: string) => (nome === 'pessoas_liberaveis' ? { data: null, error: { message: 'x' } } : { data: [], error: null }) } as never
   await expect(carregarPessoasDoProjeto(cli, 'p')).rejects.toThrow('Não foi possível carregar as pessoas do projeto.')
 })

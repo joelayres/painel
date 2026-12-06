@@ -8,6 +8,7 @@ const admin = {
     update: (d: unknown) => (atualizacoes.push(d), { eq: async () => ({ error: null }) }),
   }),
   auth: { admin: { updateUserById: async () => ({ error: null }) } },
+  schema: () => ({ rpc: async () => ({ data: true, error: null }) }),
 }
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
