@@ -471,14 +471,14 @@ isOneToOne: false
                   ]
                 },"vagas": {
                   Row: {
-                    "adiada_ate": string | null,"adiada_etapa_id": string | null,"area": string,"cancelada_em": string | null,"candidato": string | null,"criado_em": string,"data_inicio": string,"disciplina": string,"funcao": string,"gestor_id": string | null,"id": string,"meta": string | null,"onda_id": string | null,"projeto_id": string,"retomada_em": string | null
+                    "adiada_ate": string | null,"adiada_etapa_id": string | null,"area": string,"cancelada_em": string | null,"candidato": string | null,"criado_em": string,"data_inicio": string,"disciplina": string,"efetivo_pessoa_id": string | null,"funcao": string,"gestor_id": string | null,"id": string,"meta": string | null,"onda_id": string | null,"projeto_id": string,"retomada_em": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "adiada_ate"?: string | null,"adiada_etapa_id"?: string | null,"area": string,"cancelada_em"?: string | null,"candidato"?: string | null,"criado_em"?: string,"data_inicio": string,"disciplina": string,"funcao": string,"gestor_id"?: string | null,"id"?: string,"meta"?: string | null,"onda_id"?: string | null,"projeto_id": string,"retomada_em"?: string | null
+                    "adiada_ate"?: string | null,"adiada_etapa_id"?: string | null,"area": string,"cancelada_em"?: string | null,"candidato"?: string | null,"criado_em"?: string,"data_inicio": string,"disciplina": string,"efetivo_pessoa_id"?: string | null,"funcao": string,"gestor_id"?: string | null,"id"?: string,"meta"?: string | null,"onda_id"?: string | null,"projeto_id": string,"retomada_em"?: string | null
                   }
                   Update: {
-                    "adiada_ate"?: string | null,"adiada_etapa_id"?: string | null,"area"?: string,"cancelada_em"?: string | null,"candidato"?: string | null,"criado_em"?: string,"data_inicio"?: string,"disciplina"?: string,"funcao"?: string,"gestor_id"?: string | null,"id"?: string,"meta"?: string | null,"onda_id"?: string | null,"projeto_id"?: string,"retomada_em"?: string | null
+                    "adiada_ate"?: string | null,"adiada_etapa_id"?: string | null,"area"?: string,"cancelada_em"?: string | null,"candidato"?: string | null,"criado_em"?: string,"data_inicio"?: string,"disciplina"?: string,"efetivo_pessoa_id"?: string | null,"funcao"?: string,"gestor_id"?: string | null,"id"?: string,"meta"?: string | null,"onda_id"?: string | null,"projeto_id"?: string,"retomada_em"?: string | null
                   }
                   Relationships: [
                     {

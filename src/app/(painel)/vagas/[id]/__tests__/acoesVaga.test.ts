@@ -76,8 +76,21 @@ test('salvar vaga grava pela função que registra o histórico e devolve o avis
   vagaRecarregada.mockResolvedValue(null)
   const r = await salvarVaga(null, { ...base, ondaId: ONDA, meta: '' })
   expect(r).toEqual({ ok: true, id: 'v9', aviso: null })
-  expect(rpc).toHaveBeenCalledWith('salvar_vaga', { p_id: null, p: { funcao: 'Técnico', disciplina: 'NR-13', area: 'Caldeiraria', onda_id: ONDA, gestor_id: null, candidato: null, data_inicio: '2026-10-22', meta: null, projeto_id: PROJETO } })
+  expect(rpc).toHaveBeenCalledWith('salvar_vaga', { p_id: null, p: { funcao: 'Técnico', disciplina: 'NR-13', area: 'Caldeiraria', onda_id: ONDA, gestor_id: null, candidato: null, data_inicio: '2026-10-22', meta: null, projeto_id: PROJETO, efetivo_pessoa_id: null } })
   expect(insert).not.toHaveBeenCalled()
+})
+
+test('vaga de quem já está no contrato manda a ficha do Efetivo', async () => {
+  rpc.mockResolvedValue({ data: 'v9', error: null })
+  const FICHA = '883fd1dd-bd1a-4193-80b2-1867be7fcee4'
+  await salvarVaga(null, { ...base, ondaId: null, meta: '2026-11-18', efetivoPessoaId: FICHA })
+  expect(rpc).toHaveBeenCalledWith('salvar_vaga', { p_id: null, p: expect.objectContaining({ efetivo_pessoa_id: FICHA }) })
+})
+
+test('ficha do Efetivo que sumiu vira erro no campo', async () => {
+  rpc.mockResolvedValue({ data: null, error: { message: 'pessoa do contrato não encontrada' } })
+  const r = await salvarVaga(null, { ...base, ondaId: null, meta: '2026-11-18', efetivoPessoaId: '883fd1dd-bd1a-4193-80b2-1867be7fcee4' })
+  expect(r).toEqual({ ok: false, erros: { efetivoPessoaId: 'Essa ficha não existe mais no Efetivo. Escolha outra.' } })
 })
 
 test('disciplina e área são opcionais', async () => {

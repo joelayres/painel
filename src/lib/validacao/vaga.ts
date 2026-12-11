@@ -25,6 +25,8 @@ export const esquemaVaga = z.object({
   projetoId: z.uuid('Projeto inválido.'),
   gestorId: z.string().nullish().transform((v) => (v ? v : null)).pipe(z.uuid('Gestor inválido.').nullable()),
   candidato: opcional,
+  // Ficha do Efetivo de quem já está no contrato; vazio = contratação nova.
+  efetivoPessoaId: z.string().nullish().transform((v) => (v ? v : null)).pipe(z.uuid('Pessoa do contrato inválida.').nullable()),
   dataInicio: data('Informe a data de início.'),
 })
 

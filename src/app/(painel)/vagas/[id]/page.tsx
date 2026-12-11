@@ -9,6 +9,7 @@ import { criarClienteServidor } from '@/lib/supabase/servidor'
 import { textoEtapaAtrasada, textoFolga } from '@/dominio/situacao'
 import { COR_PRAZO, ROTULO_PRAZO } from '../../cores'
 import { ehUuid } from '@/lib/validacao/vaga'
+import { listarPessoasContrato } from '@/lib/efetivo/pessoasContrato'
 import { Acoes } from './Acoes'
 import { HistoricoVaga } from './HistoricoVaga'
 import { MotivoAtraso } from './MotivoAtraso'
@@ -23,9 +24,10 @@ export default async function DetalheVaga({ params }: { params: Promise<{ id: st
   if (!carregada) notFound()
   const { painel: { projeto, ondas, gestores }, vaga } = carregada
   const podeEditar = ehEquipe(sessao.perfil) && !projeto.encerrado
-  const [{ data: bruta }, { data: historico }] = await Promise.all([
-    sb.from('vagas').select('onda_id, meta, gestor_id, data_inicio').eq('id', id).single(),
+  const [{ data: bruta }, { data: historico }, pessoasContrato] = await Promise.all([
+    sb.from('vagas').select('onda_id, meta, gestor_id, data_inicio, efetivo_pessoa_id').eq('id', id).single(),
     sb.from('historico').select('id, nome_usuario, acao, em, detalhe').eq('vaga_id', id).order('em', { ascending: false }),
+    podeEditar ? listarPessoasContrato() : Promise.resolve(undefined),
   ])
   const p = vaga.previsao
   const atual = p.etapas.find((e) => e.ordem === p.etapaAtual) ?? null
@@ -51,8 +53,8 @@ export default async function DetalheVaga({ params }: { params: Promise<{ id: st
         {podeEditar && bruta && (
           <FormVaga
             rotuloBotao="Editar vaga"
-            vaga={{ id, funcao: vaga.funcao, disciplina: vaga.disciplina, area: vaga.area, ondaId: bruta.onda_id, meta: bruta.meta, gestorId: bruta.gestor_id, candidato: vaga.candidato, dataInicio: bruta.data_inicio }}
-            opcoes={{ ondas, gestores }}
+            vaga={{ id, funcao: vaga.funcao, disciplina: vaga.disciplina, area: vaga.area, ondaId: bruta.onda_id, meta: bruta.meta, gestorId: bruta.gestor_id, candidato: vaga.candidato, dataInicio: bruta.data_inicio, efetivoPessoaId: bruta.efetivo_pessoa_id }}
+            opcoes={{ ondas, gestores, pessoasContrato }}
             organizacao={projeto.organizacao}
             projetoId={projeto.id}
           />

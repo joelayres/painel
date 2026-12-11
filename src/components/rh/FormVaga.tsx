@@ -8,8 +8,11 @@ import { Campo } from '@/components/ui/Campo'
 import { PainelLateral } from '@/components/ui/PainelLateral'
 import { Selecao } from '@/components/ui/Selecao'
 
-export type VagaEditavel = { id: string; funcao: string; disciplina: string; area: string; ondaId: string | null; meta: string | null; gestorId: string | null; candidato: string | null; dataInicio: string }
-type Opcoes = { ondas: { id: string; nome: string }[]; gestores: { id: string; nome: string }[] }
+export type VagaEditavel = { id: string; funcao: string; disciplina: string; area: string; ondaId: string | null; meta: string | null; gestorId: string | null; candidato: string | null; dataInicio: string
+  // Ficha do Efetivo de quem já está no contrato (transferência, promoção).
+  efetivoPessoaId?: string | null }
+// pessoasContrato: fichas do Efetivo; sem a lista, o formulário não pergunta e a ligação que houver fica como está.
+type Opcoes = { ondas: { id: string; nome: string }[]; gestores: { id: string; nome: string }[]; pessoasContrato?: { id: string; rotulo: string }[] }
 
 // Criar (vaga = null) ou editar uma vaga, num painel lateral.
 // `rotuloAcessivel`: nome do botão para leitores de tela quando há vários na mesma página (ex.: "Editar Técnico").
@@ -19,10 +22,18 @@ export function FormVaga({ vaga, opcoes, rotuloBotao, rotuloAcessivel, organizac
   const [erros, setErros] = useState<Record<string, string>>({})
   const [aviso, setAviso] = useState<string | null>(null)
   const [pendente, iniciar] = useTransition()
+  const [pessoaId, setPessoaId] = useState(vaga?.efetivoPessoaId ?? '')
+  const pessoas = opcoes.pessoasContrato
+  // A ficha ligada pode ter saído da lista (pessoa desligada depois): continua como opção, com o nome da vaga.
+  const opcoesPessoa = pessoas && vaga?.efetivoPessoaId && !pessoas.some((p) => p.id === vaga.efetivoPessoaId)
+    ? [...pessoas, { id: vaga.efetivoPessoaId, rotulo: vaga.candidato ?? 'Ficha atual' }]
+    : pessoas
 
   const enviar = (form: FormData) =>
     iniciar(async () => {
-      const r = await salvarVaga(vaga?.id ?? null, { ...Object.fromEntries(form), projetoId })
+      // Sem a lista no formulário, manda a ligação que já havia (senão salvar soltaria a pessoa da vaga).
+      const efetivoPessoaId = opcoesPessoa ? pessoaId : (vaga?.efetivoPessoaId ?? '')
+      const r = await salvarVaga(vaga?.id ?? null, { ...Object.fromEntries(form), projetoId, efetivoPessoaId })
       if (!r.ok) return setErros(r.erros)
       setErros({})
       router.refresh()
@@ -58,7 +69,15 @@ export function FormVaga({ vaga, opcoes, rotuloBotao, rotuloAcessivel, organizac
           )}
           <Selecao rotulo="Gestor" name="gestorId" defaultValue={vaga?.gestorId ?? ''} erro={erros.gestorId}
             opcoes={[{ valor: '', rotulo: 'Sem gestor' }, ...opcoes.gestores.map((g) => ({ valor: g.id, rotulo: g.nome }))]} />
-          <Campo rotulo="Candidato" name="candidato" defaultValue={vaga?.candidato ?? ''} dica="Deixe vazio enquanto não houver." />
+          {opcoesPessoa && (
+            <Selecao rotulo="Já está no contrato?" value={pessoaId} onChange={(e) => setPessoaId(e.target.value)} erro={erros.efetivoPessoaId}
+              opcoes={[{ valor: '', rotulo: 'Não, contratação nova' }, ...opcoesPessoa.map((p) => ({ valor: p.id, rotulo: p.rotulo }))]} />
+          )}
+          {pessoaId && opcoesPessoa ? (
+            <p className="-mt-2 text-sm text-texto-suave">Transferência ou promoção: o candidato fica com o nome da ficha, e o Efetivo não cria ficha nova.</p>
+          ) : (
+            <Campo rotulo="Candidato" name="candidato" defaultValue={vaga?.candidato ?? ''} dica="Deixe vazio enquanto não houver." />
+          )}
           <Campo rotulo="Início do processo" name="dataInicio" type="date" defaultValue={vaga?.dataInicio} erro={erros.dataInicio} required />
           {erros._ && <p role="alert" className="text-[var(--st-reprovada-texto)]">{erros._}</p>}
           <Botao type="submit" disabled={pendente}>{pendente ? 'Salvando…' : 'Salvar'}</Botao>
