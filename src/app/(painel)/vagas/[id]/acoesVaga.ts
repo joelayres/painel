@@ -87,10 +87,11 @@ export async function salvarVaga(id: string | null, entrada: unknown): Promise<R
   // A função do banco grava e registra o histórico (quem mudou, antes e depois).
   const { data, error } = await sb.rpc('salvar_vaga', {
     p_id: id as string,
-    p: { funcao: d.funcao, disciplina: d.disciplina, area: d.area, onda_id: d.ondaId, gestor_id: d.gestorId, candidato: d.candidato, data_inicio: d.dataInicio, meta: d.meta, projeto_id: d.projetoId },
+    p: { funcao: d.funcao, disciplina: d.disciplina, area: d.area, onda_id: d.ondaId, gestor_id: d.gestorId, candidato: d.candidato, data_inicio: d.dataInicio, meta: d.meta, projeto_id: d.projetoId, efetivo_pessoa_id: d.efetivoPessoaId },
   })
   if (error?.message.includes('onda obrigatória')) return { ok: false, erros: { ondaId: 'Escolha a onda.' } }
   if (error?.message.includes('meta obrigatória')) return { ok: false, erros: { meta: 'Informe a meta.' } }
+  if (error?.message.includes('pessoa do contrato não encontrada')) return { ok: false, erros: { efetivoPessoaId: 'Essa ficha não existe mais no Efetivo. Escolha outra.' } }
   if (error?.message.includes('projeto encerrado')) return { ok: false, erros: { _: 'Este projeto está encerrado. Reabra para alterar.' } }
   if (error || !data) return { ok: false, erros: { _: 'Não foi possível salvar a vaga. Tente de novo.' } }
   revalidatePath('/', 'layout')

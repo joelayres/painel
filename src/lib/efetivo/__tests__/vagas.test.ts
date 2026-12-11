@@ -14,3 +14,15 @@ test('só vagas admitidas com candidato, com nome, função e projeto', () => {
     vagas: [{ id: 'v1', projetoId: 'p1', candidato: 'Ana Souza', funcao: 'Técnico' }, { id: 'v5', projetoId: 'p1', candidato: 'Bruno', funcao: 'Técnico' }],
   })
 })
+
+test('vaga de quem já está no contrato leva a ficha do Efetivo', () => {
+  const r = paraEfetivo(
+    { versao: 1, projetos: [], vagas: [vaga('v1'), vaga('v2', { candidato: 'EDUARDO HENRIQUE BIFANO' })] },
+    new Map([['v2', 'ficha-4033']]),
+  )
+  expect(r.vagas).toEqual([
+    { id: 'v1', projetoId: 'p1', candidato: 'Ana Souza', funcao: 'Técnico' },
+    { id: 'v2', projetoId: 'p1', candidato: 'EDUARDO HENRIQUE BIFANO', funcao: 'Técnico', pessoaId: 'ficha-4033' },
+  ])
+  expect(r.vagas[0]).not.toHaveProperty('pessoaId')
+})

@@ -3,6 +3,7 @@ import { ETAPAS_PADRAO } from '@/dominio/etapas'
 import { hojeSP } from '@/dominio/tempo'
 import { exigirEquipe } from '@/lib/auth/perfil'
 import { carregarPessoasDoProjeto } from '@/lib/cadastros/acessos'
+import { listarPessoasContrato } from '@/lib/efetivo/pessoasContrato'
 import { carregarPainel } from '@/lib/painel/dados'
 import { lerTodas } from '@/lib/supabase/paginar'
 import { criarClienteServidor } from '@/lib/supabase/servidor'
@@ -37,12 +38,13 @@ export default async function Configurar({ params, searchParams }: { params: Pro
   if (!painel) notFound()
   const { projeto, ondas, gestores, etapas: efetivas } = painel
 
-  const [vagas, duracoesCliente, linhasEtapa, conclusoes, pessoas] = await Promise.all([
-    lerTodas((de, ate) => sb.from('vagas').select('id, funcao, disciplina, area, onda_id, meta, gestor_id, candidato, data_inicio, cancelada_em').eq('projeto_id', id).order('criado_em').order('id').range(de, ate)),
+  const [vagas, duracoesCliente, linhasEtapa, conclusoes, pessoas, pessoasContrato] = await Promise.all([
+    lerTodas((de, ate) => sb.from('vagas').select('id, funcao, disciplina, area, onda_id, meta, gestor_id, candidato, data_inicio, cancelada_em, efetivo_pessoa_id').eq('projeto_id', id).order('criado_em').order('id').range(de, ate)),
     sb.from('cliente_duracoes').select('ordem, duracao').eq('cliente_id', projeto.cliente.id),
     sb.from('projeto_etapas').select('id, padrao, duracao, no_relatorio').eq('projeto_id', id),
     lerTodas((de, ate) => sb.from('vaga_conclusoes').select('etapa_id, vagas!inner(projeto_id)').eq('vagas.projeto_id', id).order('vaga_id').order('etapa_id').range(de, ate)),
     carregarPessoasDoProjeto(sb, id),
+    projeto.encerrado ? Promise.resolve(undefined) : listarPessoasContrato(),
   ])
   for (const r of [vagas, duracoesCliente, linhasEtapa, conclusoes]) {
     if (r.error) throw new Error(`Não foi possível ler a configuração do projeto: ${r.error.message}`)
@@ -58,7 +60,7 @@ export default async function Configurar({ params, searchParams }: { params: Pro
     id: v.id, funcao: v.funcao, disciplina: v.disciplina, area: v.area,
     ondaNome: v.onda_id ? (nomeOnda.get(v.onda_id) ?? null) : null, ondaId: v.onda_id, meta: v.meta,
     gestor: v.gestor_id ? (nomeGestor.get(v.gestor_id) ?? null) : null, gestorId: v.gestor_id,
-    candidato: v.candidato, dataInicio: v.data_inicio, canceladaEm: v.cancelada_em,
+    candidato: v.candidato, efetivoPessoaId: v.efetivo_pessoa_id, dataInicio: v.data_inicio, canceladaEm: v.cancelada_em,
     etapaAtual: previsaoDe.get(v.id)?.etapaAtual ?? null,
     etapaNome: previsaoDe.get(v.id)?.etapas.find((e) => e.ordem === previsaoDe.get(v.id)?.etapaAtual)?.nome ?? null,
     concluiuAlguma: previsaoDe.get(v.id)?.etapas.some((e) => e.concluidaEm !== null) ?? false,
@@ -101,7 +103,7 @@ export default async function Configurar({ params, searchParams }: { params: Pro
       )}
       <EtapasProjeto alvo={{ tipo: 'projeto', id }} cliente={projeto.cliente.nome} etapas={etapas} temVagas={temVagas} totalVagas={totalVagas} somenteLeitura={somenteLeitura} />
       <Bloco titulo="Vagas">
-        <VagasProjeto projetoId={id} organizacao={projeto.organizacao} vagas={linhasVaga} opcoes={{ ondas: ondas.map((o) => ({ id: o.id, nome: o.nome, inicio: o.inicio })), gestores }} etapas={efetivas.map((e) => ({ ordem: e.ordem, nome: e.nome }))} somenteLeitura={somenteLeitura} />
+        <VagasProjeto projetoId={id} organizacao={projeto.organizacao} vagas={linhasVaga} opcoes={{ ondas: ondas.map((o) => ({ id: o.id, nome: o.nome, inicio: o.inicio })), gestores, pessoasContrato }} etapas={efetivas.map((e) => ({ ordem: e.ordem, nome: e.nome }))} somenteLeitura={somenteLeitura} />
       </Bloco>
       <Bloco titulo="Quem vê este projeto">
         <AcessosProjeto perfil={sessao.perfil} projetoId={id} cliente={projeto.cliente.nome} pessoas={pessoas.liberadas} liberaveis={pessoas.liberaveis} />

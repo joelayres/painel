@@ -14,8 +14,8 @@ import { AcoesEmGrupo } from './AcoesEmGrupo'
 import { ordenarVagas, proximaOrdenacao, type ColunaOrdenavel, type Ordenacao } from './ordenacao'
 import { selecionaveis, type FiltroSelecao } from './selecao'
 
-export type VagaProjeto = { id: string; funcao: string; disciplina: string; area: string; ondaNome: string | null; ondaId: string | null; meta: string | null; gestor: string | null; gestorId: string | null; candidato: string | null; dataInicio: string; canceladaEm: string | null; etapaAtual: number | null; etapaNome: string | null; concluiuAlguma: boolean }
-type Opcoes = { ondas: { id: string; nome: string; inicio: string }[]; gestores: { id: string; nome: string }[] }
+export type VagaProjeto = { id: string; funcao: string; disciplina: string; area: string; ondaNome: string | null; ondaId: string | null; meta: string | null; gestor: string | null; gestorId: string | null; candidato: string | null; efetivoPessoaId?: string | null; dataInicio: string; canceladaEm: string | null; etapaAtual: number | null; etapaNome: string | null; concluiuAlguma: boolean }
+type Opcoes = { ondas: { id: string; nome: string; inicio: string }[]; gestores: { id: string; nome: string }[]; pessoasContrato?: { id: string; rotulo: string }[] }
 
 const estiloLink = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-primaria bg-superficie px-4 font-semibold text-primaria transition-colors hover:bg-primaria-suave focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco'
 
@@ -156,7 +156,7 @@ export function VagasProjeto({ projetoId, organizacao, vagas, opcoes, etapas, so
                       <FormVaga
                         rotuloBotao="Editar"
                         rotuloAcessivel={`Editar ${v.funcao}`}
-                        vaga={{ id: v.id, funcao: v.funcao, disciplina: v.disciplina, area: v.area, ondaId: v.ondaId, meta: v.meta, gestorId: v.gestorId, candidato: v.candidato, dataInicio: v.dataInicio }}
+                        vaga={{ id: v.id, funcao: v.funcao, disciplina: v.disciplina, area: v.area, ondaId: v.ondaId, meta: v.meta, gestorId: v.gestorId, candidato: v.candidato, dataInicio: v.dataInicio, efetivoPessoaId: v.efetivoPessoaId }}
                         opcoes={opcoes}
                         organizacao={organizacao}
                         projetoId={projetoId}

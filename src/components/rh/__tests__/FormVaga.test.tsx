@@ -51,3 +51,30 @@ test('sem aviso, o painel fecha ao salvar', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
   await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 })
+
+const comPessoas = { ...opcoes, pessoasContrato: [{ id: 'f1', rotulo: 'EDUARDO HENRIQUE BIFANO · matr. 4033' }] }
+const vagaEditada = { id: 'v1', funcao: 'Técnico', disciplina: '', area: '', ondaId: null, meta: '2026-11-18', gestorId: null, candidato: null, dataInicio: '2026-10-22' }
+
+test('quem já está no contrato: escolhe a ficha e o campo Candidato some', async () => {
+  salvarVaga.mockResolvedValue({ ok: true, id: 'v1', aviso: null })
+  render(<FormVaga vaga={vagaEditada} opcoes={comPessoas} rotuloBotao="Editar" organizacao="meta" projetoId="p1" />)
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+  expect(screen.getByLabelText('Candidato')).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByLabelText('Já está no contrato?'), 'f1')
+  expect(screen.queryByLabelText('Candidato')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(salvarVaga).toHaveBeenCalledWith('v1', expect.objectContaining({ efetivoPessoaId: 'f1' }))
+})
+
+test('vaga já marcada abre com a ficha escolhida, mesmo que ela não esteja mais na lista', async () => {
+  render(<FormVaga vaga={{ ...vagaEditada, candidato: 'FULANO', efetivoPessoaId: 'f9' }} opcoes={comPessoas} rotuloBotao="Editar" organizacao="meta" projetoId="p1" />)
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+  expect(screen.getByLabelText('Já está no contrato?')).toHaveValue('f9')
+  expect(screen.getByRole('option', { name: 'FULANO' })).toBeInTheDocument()
+})
+
+test('sem a lista de pessoas do contrato, não pergunta', async () => {
+  render(<FormVaga vaga={vagaEditada} opcoes={opcoes} rotuloBotao="Editar" organizacao="meta" projetoId="p1" />)
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+  expect(screen.queryByLabelText('Já está no contrato?')).not.toBeInTheDocument()
+})
