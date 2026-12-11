@@ -31,3 +31,11 @@ test('além da meta e sem folga', () => {
   render(<CartaoVaga vaga={vagaExemplo('v', { cor: 'amarelo', etapaAtual: 3, folga: 0 })} />)
   expect(screen.getByRole('link')).toHaveTextContent('Sem folga')
 })
+
+test('transferência interna aparece no cartão; contratação nova não', () => {
+  const { unmount } = render(<CartaoVaga vaga={{ ...vagaExemplo('v', { cor: 'verde', etapaAtual: 11, candidato: 'EDUARDO' }), transferencia: true }} />)
+  expect(screen.getByRole('link')).toHaveTextContent('Transferência interna')
+  unmount()
+  render(<CartaoVaga vaga={vagaExemplo('v', { cor: 'verde', etapaAtual: 11, candidato: 'ANA' })} />)
+  expect(screen.getByRole('link')).not.toHaveTextContent('Transferência interna')
+})

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { VagaPainel } from '@/dominio/painel'
 import { textoEtapaAtrasada, textoFolga } from '@/dominio/situacao'
 import { ddmm } from '@/lib/formato/datas'
+import { SeloTransferencia } from '@/components/rh/SeloTransferencia'
 import { COR_PRAZO, ROTULO_PRAZO } from '../../cores'
 
 export function CartaoVaga({ vaga, arrastavel = false, aoArrastar, aoSoltar }: { vaga: VagaPainel; arrastavel?: boolean; aoArrastar?: () => void; aoSoltar?: () => void }) {
@@ -19,6 +20,7 @@ export function CartaoVaga({ vaga, arrastavel = false, aoArrastar, aoSoltar }: {
       <span className="block font-semibold leading-tight">{vaga.funcao}</span>
       <span className="block text-texto-suave">{vaga.disciplina}</span>
       {vaga.candidato && <span className="mt-1 block font-medium">{vaga.candidato}</span>}
+      {vaga.transferencia && <SeloTransferencia className="mt-1" />}
       <span className="mt-1 block text-xs text-texto-suave">{vaga.gestor?.nome ?? 'Sem gestor'}</span>
       <span className="mt-1 block text-xs">
         {vaga.situacao.comecaEm ? `Etapa começa em ${ddmm(vaga.situacao.comecaEm)}` : `${d} ${d === 1 ? 'dia' : 'dias'} nesta etapa`} · Admissão prevista {ddmm(vaga.previsao.admissaoEstimada)}

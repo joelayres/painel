@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { vagasEmAtencao, type VagaPainel } from '@/dominio/painel'
 import { textoEtapaAtrasada, textoFolga } from '@/dominio/situacao'
 import { ddmm } from '@/lib/formato/datas'
+import { SeloTransferencia } from '@/components/rh/SeloTransferencia'
 import { COR_PRAZO, ROTULO_PRAZO } from '../../cores'
 
 const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
@@ -25,6 +26,7 @@ export function Atencao({ vagas }: { vagas: VagaPainel[] }) {
                   <span className="mr-2 text-sm font-semibold" style={{ color: COR_PRAZO[cor] }}>{ROTULO_PRAZO[cor]}</span>
                   <span className="font-medium">{v.funcao} · {v.disciplina}</span>
                   <span className="text-texto-suave"> · {v.gestor?.nome ?? 'Sem gestor'}{v.candidato ? ` · ${v.candidato}` : ''}</span>
+                  {v.transferencia && <SeloTransferencia className="ml-2 align-middle" />}
                   <span className="block text-sm text-texto-suave">
                     {v.situacao.comecaEm ? `${etapa?.nome} começa em ${ddmm(v.situacao.comecaEm)}` : `parada em ${etapa?.nome} há ${dias(v.situacao.diasNaEtapa)}`} · admissão prevista {ddmm(v.previsao.admissaoEstimada)} (meta {ddmm(v.meta)}){prazo && ` · ${prazo}`}
                   </span>

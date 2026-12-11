@@ -179,3 +179,9 @@ describe('carregarPainel', () => {
     expect(await carregarPainel(sb, '2026-10-27', 'pZ')).toBeNull()
   })
 })
+
+it('vaga ocupada por quem já está no contrato sai marcada como transferência interna', () => {
+  const vagas = montarPainel({ ...linhas, vagas: [vaga('vA', 'pA', { candidato: 'EDUARDO', efetivo_pessoa_id: 'f1' }), vaga('vB', 'pB', { onda_id: 'o2' })] }, '2026-10-28')
+  expect(vagas.find((v) => v.id === 'vA')?.transferencia).toBe(true)
+  expect(vagas.find((v) => v.id === 'vB')?.transferencia).toBe(false)
+})

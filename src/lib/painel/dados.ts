@@ -17,6 +17,8 @@ type LinhaVaga = {
   onda_id: string | null
   gestor_id: string | null
   candidato: string | null
+  // Ficha do Efetivo de quem já está no contrato (opcional: leituras antigas e testes não trazem).
+  efetivo_pessoa_id?: string | null
   data_inicio: string
   retomada_em: string | null
   cancelada_em: string | null
@@ -112,6 +114,7 @@ export function montarPainel(l: LinhasPainel, hoje: string): VagaPainel[] {
         onda,
         gestor: g ? { id: g.id, nome: g.nome } : null,
         candidato: v.candidato,
+        transferencia: !!v.efetivo_pessoa_id,
         previsao,
         situacao,
         motivo: m ? { texto: m.texto, nomeUsuario: m.nome_usuario, em: m.atualizado_em } : null,
@@ -154,7 +157,7 @@ const lerEtapas = (etapas: { id: string; projeto_id: string; posicao: number; no
 const lerProjetos = (projetos: { id: string; cliente_id: string; nome: string; area: string | null; organizacao: string; encerrado_em: string | null; folga_minima: number }[]): LinhaProjeto[] =>
   projetos.map((p) => ({ ...p, organizacao: p.organizacao === 'meta' ? 'meta' : 'ondas' }))
 
-const COLUNAS_VAGA = 'id, projeto_id, meta, funcao, disciplina, area, onda_id, gestor_id, candidato, data_inicio, retomada_em, cancelada_em, adiada_ate, adiada_etapa_id'
+const COLUNAS_VAGA = 'id, projeto_id, meta, funcao, disciplina, area, onda_id, gestor_id, candidato, efetivo_pessoa_id, data_inicio, retomada_em, cancelada_em, adiada_ate, adiada_etapa_id'
 const COLUNAS_ETAPA = 'id, projeto_id, posicao, nome, duracao, padrao, fixa, no_relatorio'
 const COLUNAS_PROJETO = 'id, cliente_id, nome, area, organizacao, encerrado_em, folga_minima'
 
