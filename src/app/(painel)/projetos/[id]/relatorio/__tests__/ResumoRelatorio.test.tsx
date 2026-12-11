@@ -5,7 +5,7 @@ import { ResumoRelatorio } from '../ResumoRelatorio'
 
 const linha = (o: Partial<LinhaRelatorio>): LinhaRelatorio => ({
   id: 'v1', nome: 'Vinicius Vieira', vagaAberta: false, tipo: 'MOD', funcao: 'Assistente Técnico', disciplina: 'APOIOS', area: 'Q3', gestor: null,
-  onda: 'Onda 1', meta: '2027-01-15', cobrada: true, taxa: 24108.83, etapas: ['2026-10-22', null], mobilizada: false, mobilizadaEm: null, ...o,
+  onda: 'Onda 1', meta: '2027-01-15', cobrada: true, taxa: 24108.83, etapas: ['2026-10-22', null], mobilizada: false, mobilizadaEm: null, transferencia: false, ...o,
 })
 const relatorio = (o: Partial<Relatorio> = {}): Relatorio => ({
   opcoes: { funcoes: [], disciplinas: [], areas: [], gestores: [] },

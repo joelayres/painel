@@ -5,7 +5,7 @@ import { TabelaRelatorio } from '../TabelaRelatorio'
 
 const linha = (o: Partial<LinhaRelatorio>): LinhaRelatorio => ({
   id: 'v1', nome: 'Vinicius Vieira', vagaAberta: false, tipo: 'MOD', funcao: 'Assistente Técnico', disciplina: 'APOIOS', area: 'Q3', gestor: 'Marcos Lima',
-  onda: 'Onda 1', meta: '2027-01-15', cobrada: true, taxa: 24108.83, etapas: ['2026-10-22', null], mobilizada: false, mobilizadaEm: null, ...o,
+  onda: 'Onda 1', meta: '2027-01-15', cobrada: true, taxa: 24108.83, etapas: ['2026-10-22', null], mobilizada: false, mobilizadaEm: null, transferencia: false, ...o,
 })
 const relatorio = (o: Partial<Relatorio> = {}): Relatorio => ({
   opcoes: { funcoes: [], disciplinas: [], areas: [], gestores: [] },
@@ -107,4 +107,11 @@ test('coluna Mobilizado no fim, com OK e a data no title', () => {
 test('sem a coluna automática, a última coluna é a última etapa', () => {
   render(<TabelaRelatorio relatorio={relatorio()} porOndas visao={{}} hrefOrdem={href} />)
   expect(screen.getAllByRole('columnheader').at(-1)).toHaveTextContent('Entrevistas')
+})
+
+test('transferência interna mostra o selo abaixo do nome', () => {
+  render(<TabelaRelatorio relatorio={relatorio({ linhas: [linha({}), linha({ id: 'v2', nome: 'Silvio Rocha', transferencia: true })] })} porOndas visao={{}} hrefOrdem={href} />)
+  const [, l1, l2] = screen.getAllByRole('row')
+  expect(within(l2).getByText('Transferência interna')).toBeInTheDocument()
+  expect(within(l1).queryByText('Transferência interna')).toBeNull()
 })
