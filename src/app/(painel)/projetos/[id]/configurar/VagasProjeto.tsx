@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { cancelarVaga } from '@/app/(painel)/vagas/[id]/acoesVaga'
 import { FormVaga } from '@/components/rh/FormVaga'
+import { SeloTransferencia } from '@/components/rh/SeloTransferencia'
 import { Botao } from '@/components/ui/Botao'
 import { Campo } from '@/components/ui/Campo'
 import { Selecao } from '@/components/ui/Selecao'
@@ -148,7 +149,7 @@ export function VagasProjeto({ projetoId, organizacao, vagas, opcoes, etapas, so
                 <td className="px-4 py-2.5 whitespace-nowrap">{porOndas ? (v.ondaNome ?? '—') : (v.meta ? dataBR(v.meta) : '—')}</td>
                 <td className="px-4 py-2.5">{v.etapaNome ?? 'Mobilizada'}</td>
                 <td className="px-4 py-2.5">{v.gestor ?? '—'}</td>
-                <td className="px-4 py-2.5">{v.candidato ?? '—'}</td>
+                <td className="px-4 py-2.5">{v.candidato ?? '—'}{v.efetivoPessoaId && <SeloTransferencia className="ml-2 align-middle" />}</td>
                 <td className="px-4 py-2.5 whitespace-nowrap">{dataBR(v.dataInicio)}</td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap">
                   {!somenteLeitura && (

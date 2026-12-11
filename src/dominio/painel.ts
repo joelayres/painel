@@ -16,6 +16,8 @@ export type VagaPainel = {
   onda: OndaVaga | null
   gestor: { id: string; nome: string } | null
   candidato: string | null
+  // Ocupada por quem já está no contrato (transferência interna ou promoção), marcada no formulário da vaga.
+  transferencia?: boolean
   previsao: PrevisaoVaga
   situacao: Situacao
   // Só quando a etapa atual passou do prazo; nas outras fica nulo mesmo que haja motivo guardado.

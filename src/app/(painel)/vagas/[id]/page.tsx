@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { FormVaga } from '@/components/rh/FormVaga'
+import { SeloTransferencia } from '@/components/rh/SeloTransferencia'
 import { hojeSP } from '@/dominio/tempo'
 import { ehEquipe, exigirSessao } from '@/lib/auth/perfil'
 import { dataBR, ddmm } from '@/lib/formato/datas'
@@ -42,7 +43,9 @@ export default async function DetalheVaga({ params }: { params: Promise<{ id: st
         <div>
           <h2 className="font-titulo text-3xl font-semibold">{vaga.funcao}</h2>
           <p className="text-texto-suave">{[vaga.disciplina, vaga.area].filter(Boolean).join(' · ')}{vaga.disciplina || vaga.area ? ' · ' : ''}{vaga.onda ? `${vaga.onda.nome} (meta ${ddmm(vaga.meta)})` : `Meta ${ddmm(vaga.meta)}`}</p>
-          <p className="mt-1">Gestor: {vaga.gestor?.nome ?? 'Sem gestor'} · Candidato: {vaga.candidato ?? 'ainda não definido'}</p>
+          <p className="mt-1">Gestor: {vaga.gestor?.nome ?? 'Sem gestor'} · Candidato: {vaga.candidato ?? 'ainda não definido'}
+            {vaga.transferencia && <SeloTransferencia className="ml-2 align-middle" />}
+          </p>
           <p className="mt-2 text-sm">
             {cor && <span className="mr-2 font-semibold" style={{ color: COR_PRAZO[cor] }}>{ROTULO_PRAZO[cor]}</span>}
             {vaga.situacao.comecaEm && atual && `${atual.nome} começa em ${dataBR(vaga.situacao.comecaEm)} · `}
