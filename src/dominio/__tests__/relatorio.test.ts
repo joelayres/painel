@@ -34,6 +34,11 @@ test('nome é o candidato, ou a função com vagaAberta', () => {
   expect(r.linhas[1]).toMatchObject({ nome: 'Técnico de Campo', vagaAberta: true })
 })
 
+test('marca a vaga de transferência interna', () => {
+  const r = montarRelatorio([{ ...emAndamento('v1', 2, 'Vinicius Vieira'), transferencia: true }, emAndamento('v2', 2, 'Ana')], ETAPAS_PADRAO, new Map())
+  expect(r.linhas.map((l) => l.transferencia)).toEqual([true, false])
+})
+
 test('tipo e taxa do Financeiro; totais e sem tarifa', () => {
   const tarifas = new Map([
     ['v1', tarifa('v1', { valor: 24108.83 })],

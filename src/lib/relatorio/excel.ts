@@ -39,7 +39,7 @@ export async function gerarExcelRelatorio(p: { relatorio: Relatorio; projeto: st
 
   for (const l of r.linhas) {
     const linha = ws.addRow([
-      l.nome, l.tipo ?? '—', l.funcao, l.disciplina, l.area, l.gestor ?? '—', ...(p.porOndas ? [l.onda ?? ''] : []), dataBR(l.meta),
+      l.transferencia ? `${l.nome} (transferência interna)` : l.nome, l.tipo ?? '—', l.funcao, l.disciplina, l.area, l.gestor ?? '—', ...(p.porOndas ? [l.onda ?? ''] : []), dataBR(l.meta),
       !l.cobrada ? 'Não cobrada' : l.taxa,
       ...l.etapas.map((data) => (data ? 'OK' : null)),
       ...(r.colunaMobilizado ? [l.mobilizada ? 'OK' : null] : []),

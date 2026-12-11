@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ColunaOrdem, LinhaRelatorio, Relatorio, VisaoRelatorio } from '@/dominio/relatorio'
+import { SeloTransferencia } from '@/components/rh/SeloTransferencia'
 import { dataBR } from '@/lib/formato/datas'
 import { reais } from '@/lib/formato/moeda'
 
@@ -88,6 +89,7 @@ export function TabelaRelatorio({ relatorio: r, porOndas, visao, hrefOrdem }: {
               >
                 <span className={`block ${l.vagaAberta ? 'text-texto-suave' : 'font-semibold'}`}>{l.nome}</span>
                 {l.vagaAberta && <span className="mt-0.5 block">{etiqueta('vaga aberta', '--st-pendente-fundo', '--st-pendente-texto')}</span>}
+                {l.transferencia && <SeloTransferencia className="mt-0.5" />}
               </td>
               <td className={celula}><Tipo tipo={l.tipo} /></td>
               <td className={`${celula} min-w-36 max-w-52`}>{l.funcao}</td>

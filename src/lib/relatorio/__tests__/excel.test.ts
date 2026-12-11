@@ -5,7 +5,7 @@ import { gerarExcelRelatorio } from '../excel'
 
 const linha = (o: Partial<LinhaRelatorio>): LinhaRelatorio => ({
   id: 'v1', nome: 'Vinicius Vieira', vagaAberta: false, tipo: 'MOD', funcao: 'Assistente Técnico', disciplina: 'APOIOS', area: 'Q3', gestor: 'Marcos Lima',
-  onda: 'Onda 1', meta: '2027-01-15', cobrada: true, taxa: 24108.83, etapas: ['2026-10-22', null], mobilizada: false, mobilizadaEm: null, ...o,
+  onda: 'Onda 1', meta: '2027-01-15', cobrada: true, taxa: 24108.83, etapas: ['2026-10-22', null], mobilizada: false, mobilizadaEm: null, transferencia: false, ...o,
 })
 const relatorio = (o: Partial<Relatorio> = {}): Relatorio => ({
   opcoes: { funcoes: [], disciplinas: [], areas: [], gestores: [] },
@@ -93,4 +93,10 @@ test('coluna Mobilizado no fim do Excel, com OK e o % no rodapé', async () => {
   const pct = ws.getRow(rotulos(ws).get('% concluído')!)
   expect(pct.getCell(12).value).toBeCloseTo(1 / 3)
   expect(ws.autoFilter).toBe('A4:L4')
+})
+
+test('transferência interna escrita ao lado do nome', async () => {
+  const ws = await abrir(relatorio({ linhas: [linha({}), linha({ id: 'v2', nome: 'Silvio Rocha', transferencia: true })] }))
+  expect(ws.getCell('A5').value).toBe('Vinicius Vieira')
+  expect(ws.getCell('A6').value).toBe('Silvio Rocha (transferência interna)')
 })

@@ -30,6 +30,7 @@ export type LinhaRelatorio = {
   id: string
   nome: string // candidato; sem candidato, a função
   vagaAberta: boolean
+  transferencia: boolean // ocupada por quem já está no contrato (transferência interna ou promoção)
   tipo: 'MOD' | 'MOI' | null
   funcao: string
   disciplina: string
@@ -92,6 +93,7 @@ export function montarRelatorio(
       id: v.id,
       nome: candidato || v.funcao,
       vagaAberta: !candidato,
+      transferencia: !!v.transferencia,
       tipo: t?.tipo ?? null,
       funcao: v.funcao,
       disciplina: v.disciplina,
