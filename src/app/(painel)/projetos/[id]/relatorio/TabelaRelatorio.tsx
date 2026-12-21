@@ -97,7 +97,7 @@ export function TabelaRelatorio({ relatorio: r, porOndas, visao, hrefOrdem }: {
               <td className={celula}>{l.area}</td>
               <td className={`${celula} whitespace-nowrap`}>{l.gestor ?? <span className="text-texto-suave">—</span>}</td>
               {porOndas && <td className={`${celula} whitespace-nowrap text-texto-suave`}>{l.onda ?? '—'}</td>}
-              <td className={`${celula} whitespace-nowrap tabular-nums`}>{dataBR(l.meta)}</td>
+              <td className={`${celula} whitespace-nowrap tabular-nums`} title={l.mobilizadaEm ? `Mobilizada em ${dataBR(l.mobilizadaEm)}` : `Meta: ${dataBR(l.meta)}`}>{dataBR(l.dataFinal)}</td>
               <td className={`${celula} text-right whitespace-nowrap tabular-nums`}>
                 {!l.cobrada ? <span className="text-xs text-texto-suave">Não cobrada</span> : l.taxa === null ? <span className="text-texto-suave">—</span> : <span className="font-medium">{reais(l.taxa)}</span>}
               </td>
