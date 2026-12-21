@@ -123,6 +123,13 @@ test('coluna Mobilizado: OK com a data quando a vaga concluiu todas as etapas, e
   expect(montarRelatorio([], ETAPAS_PADRAO, new Map()).percentualMobilizado).toBe(0)
 })
 
+test('Data final: a data real da mobilização na vaga mobilizada; a meta (fim da onda) nas outras', () => {
+  const r = montarRelatorio([emAndamento('v1', 3), mobilizada('v2')], ETAPAS_PADRAO, new Map())
+  expect(r.linhas[0].dataFinal).toBe(r.linhas[0].meta)
+  expect(r.linhas[1].dataFinal).toBe('2026-10-22')
+  expect(r.linhas[1].meta).not.toBe('2026-10-22')
+})
+
 test('a coluna Mobilizado vale mesmo com a última etapa fora do relatório', () => {
   const ocultas = new Set([ETAPAS_PADRAO[12].id])
   const r = montarRelatorio([mobilizada('v1')], ETAPAS_PADRAO, new Map(), { ocultas })

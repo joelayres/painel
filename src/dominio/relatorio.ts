@@ -43,6 +43,7 @@ export type LinhaRelatorio = {
   etapas: (string | null)[] // data de conclusão de cada etapa, na ordem de Relatorio.etapas
   mobilizada: boolean
   mobilizadaEm: string | null // data em que concluiu a última etapa do projeto
+  dataFinal: string // coluna Data final: a data real da mobilização quando mobilizada; antes disso, a meta
 }
 export type Relatorio = {
   opcoes: { funcoes: string[]; disciplinas: string[]; areas: string[]; gestores: string[] } // valores para os filtros, de todas as vagas recebidas
@@ -89,6 +90,7 @@ export function montarRelatorio(
   const linhas: LinhaRelatorio[] = vagas.map((v) => {
     const t = tarifas?.get(v.id)
     const candidato = v.candidato?.trim()
+    const mobilizadaEm = v.situacao.mobilizada ? (v.previsao.etapas.at(-1)?.concluidaEm ?? null) : null
     return {
       id: v.id,
       nome: candidato || v.funcao,
@@ -105,7 +107,8 @@ export function montarRelatorio(
       taxa: t?.valor ?? null,
       etapas: ordenadas.map((e) => v.previsao.etapas.find((p) => p.ordem === e.ordem)?.concluidaEm ?? null),
       mobilizada: v.situacao.mobilizada,
-      mobilizadaEm: v.situacao.mobilizada ? (v.previsao.etapas.at(-1)?.concluidaEm ?? null) : null,
+      mobilizadaEm,
+      dataFinal: mobilizadaEm ?? v.meta,
     }
   })
   const soma = (ls: LinhaRelatorio[]) => centavos(ls.reduce((s, l) => s + (l.taxa ?? 0), 0))
